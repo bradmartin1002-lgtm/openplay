@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: openplay-live
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: MONGODB_DB
+        value: openplay
+      - key: MONGODB_URI
+        sync: false
