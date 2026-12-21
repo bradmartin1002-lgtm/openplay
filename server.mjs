@@ -10,8 +10,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports';
+const ESPN_FALLBACK = 'https://site.web.api.espn.com/apis/site/v2/sports';
 const SCAN_INTERVAL_MS = 30_000;
 const WINDOW_DAYS = 8;
+const RECENT_DAYS = 2;
+const DAY_MS = 24 * 60 * 60_000;
 const USER_AGENT = 'OpenPlay/1.0 (free-to-watch sports guide)';
 
 const SPORTS = {
@@ -247,6 +250,7 @@ const HIGHLIGHTS = {
   'womens-college-basketball': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free NCAA highlights, including women’s college basketball, on the official NCAA YouTube channel.'),
   nbl: youtubeHighlight('NBL', 'NBL highlights on YouTube', 'Free highlights and recaps from the official Australian NBL YouTube channel.'),
   nhl: youtubeHighlight('NHL', 'NHL highlights on YouTube', 'Free game highlights, recaps and features from the official NHL YouTube channel.'),
+  pwhl: youtubeHighlight('thepwhlofficial', 'PWHL highlights & replays on YouTube', 'Free highlights, recaps and replays from the official PWHL YouTube channel.'),
   'mens-college-hockey': youtubeHighlight('NCAAHockey', 'NCAA Hockey highlights', 'Free highlights and clips from NCAA men’s ice hockey on the official NCAA Hockey YouTube channel.'),
   mlb: youtubeHighlight('MLB', 'MLB highlights on YouTube', 'Free highlights, big plays and classic moments from the official MLB YouTube channel.'),
   atp: youtubeHighlight('ATPTour', 'ATP Tour highlights', 'Free match highlights, best points and classic rallies from the official ATP Tour YouTube channel.'),
@@ -292,11 +296,25 @@ function compactDate(dateString) {
 // ---------------------------------------------------------------------------
 const responseCache = new Map();
 
-async function fetchJson(url, timeoutMs = 9_000) {
-  const response = await fetch(url, {
+async function rawFetch(url, timeoutMs) {
+  return fetch(url, {
     headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
     signal: AbortSignal.timeout(timeoutMs),
   });
+}
+
+async function fetchJson(url, timeoutMs = 9_000) {
+  let response;
+  try {
+    response = await rawFetch(url, timeoutMs);
+  } catch (error) {
+    if (!url.startsWith(ESPN)) throw error;
+    response = await rawFetch(url.replace(ESPN, ESPN_FALLBACK), timeoutMs);
+  }
+  // Some networks block the main ESPN API host. Try the web host before failing.
+  if (!response.ok && url.startsWith(ESPN)) {
+    response = await rawFetch(url.replace(ESPN, ESPN_FALLBACK), timeoutMs);
+  }
   if (!response.ok) {
     throw new Error(`Upstream responded ${response.status}`);
   }
@@ -380,8 +398,52 @@ function collectBroadcasts(comp) {
   return [...names].filter(Boolean);
 }
 
-function buildWatch(league, broadcasts, matchLink) {
+function buildWatch(league, broadcasts, matchLink, state) {
   const options = [];
+  const officialOption = {
+    label: 'Official match centre',
+    url: matchLink,
+    kind: 'official',
+    region: 'Worldwide',
+    note: 'Open the official ESPN match page for TV listings, live scores and match details.',
+  };
+
+  if (state === 'post') {
+    // Finished games: offer only official recap, highlights and replay links.
+    const recapOptions = [];
+    if (league.key === 'usa.nwsl') {
+      recapOptions.push({
+        ...FREE_TV.nwslPlus,
+        kind: 'free_explore',
+        label: 'NWSL+ free replays & highlights',
+        note: 'NWSL+ carries free replays and highlights from every NWSL match. Availability differs by country.',
+      });
+    }
+    if (league.sport === 'soccer') {
+      recapOptions.push({ ...FREE_TV.fifaPlus });
+      if (league.key.startsWith('uefa.')) recapOptions.push({ ...FREE_TV.uefaTv });
+    }
+    const highlight = HIGHLIGHTS[league.key];
+    if (highlight) recapOptions.push({ ...highlight });
+    recapOptions.push(officialOption);
+    recapOptions.sort((a, b) => WATCH_PRIORITY[a.kind] - WATCH_PRIORITY[b.kind]);
+
+    const recapPrimary =
+      recapOptions.find((option) => option.kind === 'highlights') ||
+      recapOptions.find((option) => option.kind === 'free_explore') ||
+      officialOption;
+    const hasHighlights = recapPrimary.kind === 'highlights';
+    return {
+      status: 'official',
+      label: hasHighlights ? 'Highlights & recap' : 'Official recap',
+      badge: hasHighlights ? 'Highlights & recap' : 'Final · recap',
+      summary: hasHighlights
+        ? 'This game has finished. Watch free highlights and recaps on the official channel, or open the match centre for more.'
+        : 'This game has finished. Open the official match centre for results, highlights and replays.',
+      primary: recapPrimary,
+      options: recapOptions,
+    };
+  }
 
   if (league.key === 'pwhl') {
     options.push({ ...FREE_TV.pwhlCom });
@@ -422,13 +484,7 @@ function buildWatch(league, broadcasts, matchLink) {
   if (league.sport === 'soccer') options.push({ ...FREE_TV.talkSport });
 
   // Always give the user the official match page.
-  options.push({
-    label: 'Official match centre',
-    url: matchLink,
-    kind: 'official',
-    region: 'Worldwide',
-    note: 'Open the official ESPN match page for TV listings, live scores and match details.',
-  });
+  options.push(officialOption);
 
   options.sort((a, b) => WATCH_PRIORITY[a.kind] - WATCH_PRIORITY[b.kind]);
 
@@ -471,7 +527,6 @@ function buildWatch(league, broadcasts, matchLink) {
 function normalizeEvent(event, league, now, startMs, windowEndMs) {
   const statusType = event.status?.type || {};
   const state = statusType.state || 'pre';
-  if (state === 'post') return null;
 
   const comp = event.competitions?.[0];
   const startRaw = event.date || comp?.date;
@@ -484,10 +539,14 @@ function normalizeEvent(event, league, now, startMs, windowEndMs) {
   const startTime = start.getTime();
   const isRangeSport = RANGE_SPORTS.has(league.sport);
 
-  // The user-facing window: live now through the next 8 days.
+  // The user-facing window: live now, recent finals from the last 2 days,
+  // and games through the next 8 days.
   if (startTime > windowEndMs) return null;
 
-  if (state === 'pre') {
+  if (state === 'post') {
+    const recentCutoff = startMs - (RECENT_DAYS * DAY_MS + 12 * 60 * 60_000);
+    if (startTime < recentCutoff) return null;
+  } else if (state === 'pre') {
     const effectiveStart = startTime;
     const effectiveEnd = eventEndMs && eventEndMs > startTime ? eventEndMs : startTime;
     if (effectiveEnd < startMs - 30 * 60_000) return null;
@@ -530,7 +589,7 @@ function normalizeEvent(event, league, now, startMs, windowEndMs) {
 
   const broadcastNames = collectBroadcasts(comp);
   const matchLink = eventLink(event, league);
-  const watch = buildWatch(league, broadcastNames, matchLink);
+  const watch = buildWatch(league, broadcastNames, matchLink, state);
 
   const venue = comp?.venue?.fullName || comp?.venue?.displayName || event.venue?.displayName || null;
   const address = comp?.venue?.address;
@@ -596,8 +655,10 @@ async function buildSnapshot() {
   const startMs = now.getTime();
   const endMs = startMs + WINDOW_DAYS * 24 * 60 * 60_000;
   const todayET = etDateString(now);
-  const days = Array.from({ length: WINDOW_DAYS + 2 }, (_, index) => addDays(todayET, index));
-  const rangeStart = compactDate(todayET);
+  const days = Array.from({ length: WINDOW_DAYS + RECENT_DAYS + 2 }, (_, index) =>
+    addDays(todayET, index - RECENT_DAYS),
+  );
+  const rangeStart = compactDate(addDays(todayET, -RECENT_DAYS));
   const rangeEnd = compactDate(addDays(todayET, WINDOW_DAYS + 1));
   const nearDate = addDays(todayET, 1);
 
@@ -612,10 +673,11 @@ async function buildSnapshot() {
       });
     } else {
       for (const day of days) {
+        const isPast = day < todayET;
         tasks.push({
           league,
           url: `${ESPN}/${league.sport}/${league.slug}/scoreboard?dates=${compactDate(day)}`,
-          ttl: day <= nearDate ? 25_000 : 5 * 60_000,
+          ttl: isPast ? 5 * 60_000 : day <= nearDate ? 25_000 : 5 * 60_000,
         });
       }
     }

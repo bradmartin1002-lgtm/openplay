@@ -102,7 +102,7 @@ export function Toolbar({
               <CalendarDays size={15} aria-hidden="true" />
               <span className="sr-only">Filter by day</span>
               <select className="day-select" value={day} onChange={(event) => onDay(event.target.value)}>
-                <option value="all">All days · next {windowDays} days</option>
+                <option value="all">All days · last 2 + next {windowDays}</option>
                 {dayKeys.map((key) => (
                   <option key={key} value={key}>
                     {dayChipLabel(key, now)}

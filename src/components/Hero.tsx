@@ -117,7 +117,7 @@ export function Hero({
                 onFocus={() => {
                   if (query.trim()) setPanelOpen(true);
                 }}
-                placeholder="Search teams, leagues or sports…"
+                placeholder="Search “hockey games”, teams or leagues…"
                 aria-label="Search teams, leagues or sports"
                 autoComplete="off"
                 spellCheck={false}
@@ -160,9 +160,12 @@ export function Hero({
                     <ul className="search-results">
                       {suggestions.map((game) => {
                         const live = game.status.state === 'in';
+                        const finished = game.status.state === 'post';
                         const when = live
                           ? `Live · ${formatLiveDetail(game)}`
-                          : `${dayChipLabel(localDateKey(game.start), new Date())} · ${formatTime(game.start)}`;
+                          : finished
+                            ? `Final · ${dayChipLabel(localDateKey(game.start), new Date())}`
+                            : `${dayChipLabel(localDateKey(game.start), new Date())} · ${formatTime(game.start)}`;
                         return (
                           <li key={game.id}>
                             <button
@@ -192,13 +195,13 @@ export function Hero({
                       })}
                     </ul>
                     <button type="button" className="search-panel-all" onClick={submitSearch}>
-                      See all in the schedule <ArrowDown size={14} aria-hidden="true" />
+                      See all {total} results <ArrowDown size={14} aria-hidden="true" />
                     </button>
                   </>
                 ) : (
                   <div className="search-panel-empty">
                     <b>No games found for “{trimmedQuery}”</b>
-                    <span>Try a team, league or sport. Examples: Arsenal, Lakers, Maple Leafs, PWHL.</span>
+                    <span>Try a team, league or sport. Examples: Hockey games, Arsenal, Lakers, Maple Leafs.</span>
                   </div>
                 )}
               </div>

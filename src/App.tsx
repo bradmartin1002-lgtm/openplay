@@ -29,6 +29,7 @@ import { Hero } from './components/Hero';
 import { HighlightsGuide } from './components/HighlightsGuide';
 import { LiveRail } from './components/LiveRail';
 import { MatchWindow } from './components/MatchWindow';
+import { SearchResults, type SearchTab } from './components/SearchResults';
 import { SiteFooter } from './components/SiteFooter';
 import { SportIcon } from './components/SportIcon';
 import { Toolbar } from './components/Toolbar';
@@ -37,7 +38,7 @@ import { CATEGORIES, FREE_GUIDE_BY_ID, SIDEBAR_FREE_IDS, SPORT_COLORS } from './
 import { mergeFavoriteLists, useFavorites, type FavoriteTeam } from './favorites';
 import { usePwaInstall } from './pwa';
 import type { AdsConfig, AppConfig, CategoryKey, Game, GamesResponse, Team } from './types';
-import { dayHeadline, gameDayKey, searchTokens } from './utils';
+import { dayHeadline, gameDayKey, localDateKey, parseSearchQuery } from './utils';
 
 const PAGE_SIZE = 12;
 const POLL_INTERVAL_MS = 20_000;
@@ -102,6 +103,7 @@ export default function App() {
 
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
+  const [searchActive, setSearchActive] = useState(false);
   const [category, setCategory] = useState<CategoryKey>('all');
   const [day, setDay] = useState('all');
   const [freeOnly, setFreeOnly] = useState(false);
@@ -466,30 +468,58 @@ export default function App() {
   // Filtering
   // -------------------------------------------------------------------------
   const games = useMemo(() => data?.games ?? [], [data]);
-  const tokens = useMemo(() => searchTokens(deferredQuery), [deferredQuery]);
+  const parsedQuery = useMemo(() => parseSearchQuery(deferredQuery), [deferredQuery]);
+  const hasSearchIntent = parsedQuery.tokens.length > 0 || parsedQuery.sport !== null;
+  const searchMode = searchActive && query.trim().length > 0;
+  const preferredSearchTab: SearchTab = parsedQuery.wantsFree
+    ? 'free'
+    : parsedQuery.wantsLive
+      ? 'live'
+      : 'all';
 
   const searchFiltered = useMemo(() => {
-    if (tokens.length === 0) return games;
-    return games.filter((game) => tokens.every((token) => game.search.includes(token)));
-  }, [games, tokens]);
+    if (!hasSearchIntent) return games;
+    return games.filter(
+      (game) =>
+        (!parsedQuery.sport || game.sport === parsedQuery.sport) &&
+        parsedQuery.tokens.every((token) => game.search.includes(token)),
+    );
+  }, [games, hasSearchIntent, parsedQuery]);
 
-  // Top matches for the search box. These ignore sport/day filters so a search
-  // always finds the right game, then opens its watch window directly.
+  // Top matches for the search box. Live games come first, then free upcoming
+  // games, recent finals and other upcoming games.
   const searchMatches = useMemo(() => {
-    if (tokens.length === 0) return [];
+    if (!deferredQuery.trim()) return [];
+    const rank = (game: Game) => {
+      if (game.status.state === 'in') return 0;
+      if (game.status.state === 'pre' && (game.watch.status === 'free' || game.watch.status === 'check')) {
+        return 1;
+      }
+      if (game.status.state === 'post') return 2;
+      return 3;
+    };
     return [...searchFiltered]
       .sort((a, b) => {
-        const liveDiff = (a.status.state === 'in' ? 0 : 1) - (b.status.state === 'in' ? 0 : 1);
-        if (liveDiff !== 0) return liveDiff;
+        const rankDiff = rank(a) - rank(b);
+        if (rankDiff !== 0) return rankDiff;
+        if (a.status.state === 'post' && b.status.state === 'post') {
+          return new Date(b.start).getTime() - new Date(a.start).getTime();
+        }
         return new Date(a.start).getTime() - new Date(b.start).getTime();
       })
       .slice(0, 5);
-  }, [searchFiltered, tokens.length]);
+  }, [searchFiltered, deferredQuery]);
 
   const dayKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const game of games) keys.add(gameDayKey(game, now));
-    return [...keys].sort();
+    const todayKey = localDateKey(now);
+    return [...keys].sort((a, b) => {
+      const aPast = a < todayKey;
+      const bPast = b < todayKey;
+      if (aPast !== bPast) return aPast ? 1 : -1;
+      return aPast ? b.localeCompare(a) : a.localeCompare(b);
+    });
   }, [games, now]);
 
   useEffect(() => {
@@ -520,6 +550,13 @@ export default function App() {
       contextFiltered
         .filter((game) => category === 'all' || game.sport === category)
         .sort((a, b) => {
+          const phase = (game: Game) =>
+            game.status.state === 'in' ? 0 : game.status.state === 'pre' ? 1 : 2;
+          const phaseDiff = phase(a) - phase(b);
+          if (phaseDiff !== 0) return phaseDiff;
+          if (a.status.state === 'post') {
+            return new Date(b.start).getTime() - new Date(a.start).getTime();
+          }
           const dayA = gameDayKey(a, now);
           const dayB = gameDayKey(b, now);
           if (dayA !== dayB) return dayA.localeCompare(dayB);
@@ -600,22 +637,77 @@ export default function App() {
     setFreeOnly(false);
   }, []);
 
+  const handleQueryChange = useCallback((value: string) => {
+    setQuery(value);
+    if (!value.trim()) setSearchActive(false);
+  }, []);
+
+  const scrollToSearchResults = useCallback(() => {
+    const target = document.getElementById('search-results');
+    if (!target) {
+      scrollToGames();
+      return;
+    }
+    const top = target.getBoundingClientRect().top + window.scrollY - 76;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }, []);
+
   const handleSearchSubmit = useCallback(() => {
+    const trimmed = query.trim();
     setCategory('all');
     setDay('all');
     setFreeOnly(false);
-    window.setTimeout(scrollToGames, 140);
-  }, []);
+    if (!trimmed) {
+      setSearchActive(false);
+      window.setTimeout(scrollToGames, 140);
+      return;
+    }
+    setSearchActive(true);
+    window.setTimeout(scrollToSearchResults, 160);
+  }, [query, scrollToSearchResults]);
 
   const handleClearSearch = useCallback(() => setQuery(''), []);
 
-  const handleQuickSearch = useCallback((term: string) => {
-    setQuery(term);
+  const handleExitSearch = useCallback(() => {
+    setQuery('');
+    setSearchActive(false);
     setCategory('all');
     setDay('all');
     setFreeOnly(false);
-    window.setTimeout(scrollToGames, 140);
+    window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60);
   }, []);
+
+  const handleNavigate = useCallback(
+    (hash: string) => {
+      if (!searchActive) return false;
+      if (!['#games', '#favorites', '#live-now'].includes(hash)) return false;
+      setQuery('');
+      setSearchActive(false);
+      setCategory('all');
+      setDay('all');
+      setFreeOnly(false);
+      window.setTimeout(() => {
+        const target = document.querySelector(hash);
+        if (!target) return;
+        const top = target.getBoundingClientRect().top + window.scrollY - (hash === '#games' ? 76 : 90);
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }, 180);
+      return true;
+    },
+    [searchActive],
+  );
+
+  const handleQuickSearch = useCallback(
+    (term: string) => {
+      setQuery(term);
+      setCategory('all');
+      setDay('all');
+      setFreeOnly(false);
+      setSearchActive(true);
+      window.setTimeout(scrollToSearchResults, 160);
+    },
+    [scrollToSearchResults],
+  );
 
   const accountModal = authOpen ? (
     <AuthModal
@@ -700,13 +792,14 @@ export default function App() {
           onOpenAccount={openAccount}
           canInstall={canInstall}
           onInstall={() => void handleInstall()}
+          onNavigate={handleNavigate}
         />
 
         <main>
           <Hero
             meta={meta}
             query={query}
-            onQueryChange={setQuery}
+            onQueryChange={handleQueryChange}
             inputRef={searchRef}
             onQuickSearch={handleQuickSearch}
             onSubmitSearch={handleSearchSubmit}
@@ -719,6 +812,18 @@ export default function App() {
             <AdSlot variant="leaderboard" />
           </div>
 
+          {searchMode ? (
+            <SearchResults
+              query={deferredQuery}
+              parsed={parsedQuery}
+              results={searchFiltered}
+              now={now}
+              preferredTab={preferredSearchTab}
+              onOpen={openGame}
+              onClear={handleExitSearch}
+            />
+          ) : (
+            <>
           <LiveRail liveGames={liveGames} nextUp={nextUp} nowMs={nowMs} onOpen={openGame} />
 
           <FavoritesSection
@@ -737,10 +842,10 @@ export default function App() {
                 <span className="section-kicker">
                   <span className="kicker-bar" aria-hidden="true" /> The schedule
                 </span>
-                <h2 id="schedule-title">Live &amp; coming up</h2>
+                <h2 id="schedule-title">Live, recent &amp; coming up</h2>
                 <p>
-                  Every game in the next {meta.windowDays} days, in your local time. Click any card to
-                  open its watch window.
+                  Live games, finals from the last 2 days, and every game in the next{' '}
+                  {meta.windowDays} days, in your local time. Click any card to open its watch window.
                 </p>
               </div>
               <div className={`schedule-updated ${meta.scanWarning ? 'has-warning' : ''}`}>
@@ -897,10 +1002,12 @@ export default function App() {
               </aside>
             </div>
           </section>
+            </>
+          )}
 
           <FreeTvGuide onOpenLounge={openLounge} />
           <HighlightsGuide />
-          <SiteFooter />
+          <SiteFooter onNavigate={handleNavigate} />
         </main>
 
         {activeGame && (

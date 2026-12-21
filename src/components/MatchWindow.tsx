@@ -72,6 +72,7 @@ function primaryCtaLabel(game: Game): string {
     if (primary.label.startsWith('NWSL+')) return 'Open NWSL+ free stream';
     return primary.label.replace('Free TV with an antenna: ', 'Free TV with antenna: ');
   }
+  if (primary.kind === 'highlights' || primary.kind === 'free_explore') return primary.label;
   return 'Open official match centre';
 }
 
@@ -115,6 +116,7 @@ export function MatchWindow({
 }: MatchWindowProps) {
   const [clock, setClock] = useState(() => Date.now());
   const isLive = game.status.state === 'in';
+  const isPost = game.status.state === 'post';
   const accent = SPORT_COLORS[game.sport];
   const isMatch = game.kind === 'match' && game.home && game.away;
   const startMs = new Date(game.start).getTime();
@@ -137,14 +139,20 @@ export function MatchWindow({
     '--away-glow': awayGlow,
   } as CSSProperties;
 
-  const finderTitle =
-    game.watch.status === 'free'
+  const finderTitle = isPost
+    ? game.watch.primary.kind === 'highlights'
+      ? 'Final · free highlights & recap'
+      : 'Final · official recap'
+    : game.watch.status === 'free'
       ? 'Free stream found'
       : game.watch.status === 'check'
         ? 'Free view to check'
         : 'No free stream confirmed yet';
-  const finderSub =
-    game.watch.status === 'official'
+  const finderSub = isPost
+    ? game.watch.primary.kind === 'highlights'
+      ? 'Watch free highlights on the official channel.'
+      : 'Open official links for results and replays.'
+    : game.watch.status === 'official'
       ? 'FreeFinder keeps scanning. Official options are below.'
       : game.watch.status === 'free'
         ? 'Official free stream on PWHL.com and YouTube.'
@@ -188,16 +196,20 @@ export function MatchWindow({
                 </div>
 
                 <div className="screen-center">
-                  {isLive ? (
+                  {isLive || isPost ? (
                     <>
                       <div className="screen-score">
                         <span>{game.home.score ?? '–'}</span>
                         <i>:</i>
                         <span>{game.away.score ?? '–'}</span>
                       </div>
-                      <div className="screen-live">
-                        <span className="live-dot" aria-hidden="true" /> LIVE · {formatLiveDetail(game)}
-                      </div>
+                      {isLive ? (
+                        <div className="screen-live">
+                          <span className="live-dot" aria-hidden="true" /> LIVE · {formatLiveDetail(game)}
+                        </div>
+                      ) : (
+                        <div className="screen-final">FINAL</div>
+                      )}
                     </>
                   ) : (
                     <>
@@ -222,7 +234,11 @@ export function MatchWindow({
                 </span>
                 <h2>{game.title}</h2>
                 <span className="screen-event-time">
-                  {isLive ? `LIVE · ${formatLiveDetail(game)}` : formatCountdown(startMs - clock)}
+                  {isLive
+                    ? `LIVE · ${formatLiveDetail(game)}`
+                    : isPost
+                      ? 'FINAL'
+                      : formatCountdown(startMs - clock)}
                 </span>
               </div>
             )}
@@ -241,7 +257,9 @@ export function MatchWindow({
                   <small>{finderSub}</small>
                 </span>
               </div>
-              {!isLive && <span className="screen-relative">{relativeStart(game.start, clock)}</span>}
+              {!isLive && !isPost && (
+                <span className="screen-relative">{relativeStart(game.start, clock)}</span>
+              )}
             </div>
           </div>
 
@@ -256,6 +274,10 @@ export function MatchWindow({
               {isLive ? (
                 <span className="status-live">
                   <span className="live-dot" aria-hidden="true" /> LIVE · {formatLiveDetail(game)}
+                </span>
+              ) : isPost ? (
+                <span className="window-when">
+                  <CalendarDays size={15} aria-hidden="true" /> Final · {whenText}
                 </span>
               ) : (
                 <span className="window-when">
@@ -332,7 +354,7 @@ export function MatchWindow({
             </button>
           </div>
 
-          {game.watch.status === 'official' && (
+          {game.watch.status === 'official' && !isPost && (
             <div className="notice notice--scan">
               <Radar size={18} aria-hidden="true" />
               <p>
@@ -345,7 +367,9 @@ export function MatchWindow({
 
           <section className="options-section" aria-labelledby="watch-options-title">
             <div className="options-head">
-              <h3 id="watch-options-title">Ways to watch &amp; listen</h3>
+              <h3 id="watch-options-title">
+                {isPost ? 'Highlights, replays & info' : 'Ways to watch & listen'}
+              </h3>
               <span>{game.watch.options.length} options</span>
             </div>
             <ul className="options-list">

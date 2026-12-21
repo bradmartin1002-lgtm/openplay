@@ -37,7 +37,7 @@ export const SPORT_LABELS: Record<SportKey, string> = {
   racing: 'Motorsport',
 };
 
-export const QUICK_SEARCHES = ['Arsenal', 'Lakers', 'Maple Leafs', 'PWHL'];
+export const QUICK_SEARCHES = ['Hockey games', 'Arsenal', 'Lakers', 'Maple Leafs'];
 
 // Date of the last manual check of every official channel link in this file.
 export const CHANNELS_CHECKED = 'December 2026';

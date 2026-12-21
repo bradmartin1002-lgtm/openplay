@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { Download, Tv, User } from 'lucide-react';
 import { Logo } from './Logo';
 
@@ -8,7 +9,16 @@ interface HeaderProps {
   onOpenAccount: () => void;
   canInstall: boolean;
   onInstall: () => void;
+  onNavigate?: (hash: string) => boolean;
 }
+
+const NAV_LINKS = [
+  { href: '#games', label: 'Games' },
+  { href: '#favorites', label: 'Favorites' },
+  { href: '#free-tv', label: 'Free TV' },
+  { href: '#highlights', label: 'Highlights' },
+  { href: '#how-it-works', label: 'How it works' },
+];
 
 export function Header({
   liveCount,
@@ -17,21 +27,26 @@ export function Header({
   onOpenAccount,
   canInstall,
   onInstall,
+  onNavigate,
 }: HeaderProps) {
+  function follow(event: MouseEvent<HTMLAnchorElement>, hash: string) {
+    if (onNavigate?.(hash)) event.preventDefault();
+  }
+
   return (
     <header className="site-header">
       <div className="container header-inner">
         <Logo />
         <nav className="main-nav" aria-label="Main navigation">
-          <a href="#games">Games</a>
-          <a href="#favorites">Favorites</a>
-          <a href="#free-tv">Free TV</a>
-          <a href="#highlights">Highlights</a>
-          <a href="#how-it-works">How it works</a>
+          {NAV_LINKS.map((link) => (
+            <a key={link.href} href={link.href} onClick={(event) => follow(event, link.href)}>
+              {link.label}
+            </a>
+          ))}
         </nav>
         <div className="header-actions">
           {liveCount > 0 && (
-            <a className="live-pill is-live" href="#live-now">
+            <a className="live-pill is-live" href="#live-now" onClick={(event) => follow(event, '#live-now')}>
               <span className="live-dot" aria-hidden="true" />
               <span>{liveCount} live now</span>
             </a>

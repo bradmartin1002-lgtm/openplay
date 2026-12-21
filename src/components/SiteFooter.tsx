@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { Radar, SearchCheck, ShieldCheck } from 'lucide-react';
 import { Logo } from './Logo';
 
@@ -22,8 +23,16 @@ const STEPS = [
   },
 ];
 
-export function SiteFooter() {
+interface SiteFooterProps {
+  onNavigate?: (hash: string) => boolean;
+}
+
+export function SiteFooter({ onNavigate }: SiteFooterProps) {
   const year = new Date().getFullYear();
+
+  function follow(event: MouseEvent<HTMLAnchorElement>, hash: string) {
+    if (onNavigate?.(hash)) event.preventDefault();
+  }
 
   return (
     <>
@@ -36,7 +45,7 @@ export function SiteFooter() {
               One always-on scanner does the boring part: it checks the schedule, looks for a free
               view, and shows you the shortest path to the official source.
             </p>
-            <a className="btn btn-ghost" href="#games">
+            <a className="btn btn-ghost" href="#games" onClick={(event) => follow(event, '#games')}>
               Back to the schedule
             </a>
           </div>
@@ -66,8 +75,12 @@ export function SiteFooter() {
               </p>
             </div>
             <nav className="footer-nav" aria-label="Footer navigation">
-              <a href="#games">Schedule</a>
-              <a href="#favorites">Favorites</a>
+              <a href="#games" onClick={(event) => follow(event, '#games')}>
+                Schedule
+              </a>
+              <a href="#favorites" onClick={(event) => follow(event, '#favorites')}>
+                Favorites
+              </a>
               <a href="#free-tv">Free TV guide</a>
               <a href="#highlights">Highlights</a>
               <a href="#how-it-works">How it works</a>

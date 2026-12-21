@@ -36,6 +36,7 @@ function WatchPill({ status, label, title }: { status: WatchStatus; label: strin
 
 export function GameCard({ game, now, onOpen, isFavorite, onToggleFavorite }: GameCardProps) {
   const isLive = game.status.state === 'in';
+  const isPost = game.status.state === 'post';
   const accent = SPORT_COLORS[game.sport];
   const nowMs = now.getTime();
   const venue = game.venue || game.location || game.leagueName;
@@ -84,7 +85,7 @@ export function GameCard({ game, now, onOpen, isFavorite, onToggleFavorite }: Ga
       onClick={() => onOpen(game)}
       onKeyDown={handleKeyDown}
       aria-label={`Open match window for ${game.title}, ${game.league}, ${
-        isLive ? 'live now' : `starts ${formatTime(game.start)}`
+        isLive ? 'live now' : isPost ? 'final score' : `starts ${formatTime(game.start)}`
       }`}
     >
       <span className="card-accent" aria-hidden="true" />
@@ -104,6 +105,8 @@ export function GameCard({ game, now, onOpen, isFavorite, onToggleFavorite }: Ga
           <span className="status-live">
             <span className="live-dot" aria-hidden="true" /> LIVE
           </span>
+        ) : isPost ? (
+          <span className="status-final">FINAL</span>
         ) : (
           <span className="card-daytag">{dayTag(game.start, now)}</span>
         )}
@@ -120,7 +123,7 @@ export function GameCard({ game, now, onOpen, isFavorite, onToggleFavorite }: Ga
                   {favoriteButton(game.home)}
                 </span>
                 {game.home.record && <span className="team-record">{game.home.record}</span>}
-                {isLive && <span className="team-score">{game.home.score ?? '–'}</span>}
+                {(isLive || isPost) && <span className="team-score">{game.home.score ?? '–'}</span>}
               </div>
               <div className="team-row">
                 <TeamCrest team={game.away} />
@@ -129,10 +132,10 @@ export function GameCard({ game, now, onOpen, isFavorite, onToggleFavorite }: Ga
                   {favoriteButton(game.away)}
                 </span>
                 {game.away.record && <span className="team-record">{game.away.record}</span>}
-                {isLive && <span className="team-score">{game.away.score ?? '–'}</span>}
+                {(isLive || isPost) && <span className="team-score">{game.away.score ?? '–'}</span>}
               </div>
             </div>
-            {!isLive && (
+            {!isLive && !isPost && (
               <div className="card-timebox">
                 <div className="card-time">{formatTime(game.start)}</div>
                 <div className="card-rel">{relativeStart(game.start, nowMs)}</div>
@@ -162,7 +165,7 @@ export function GameCard({ game, now, onOpen, isFavorite, onToggleFavorite }: Ga
               <p className="event-field">{game.leagueName}</p>
             )}
           </div>
-          {!isLive && (
+          {!isLive && !isPost && (
             <div className="card-timebox">
               <div className="card-time">{formatTime(game.start)}</div>
               <div className="card-rel">{relativeStart(game.start, nowMs)}</div>

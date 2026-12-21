@@ -26,7 +26,7 @@ export function ScanPanel({ meta }: ScanPanelProps) {
 
       <div className="scan-metrics">
         <div className="scan-metric">
-          <span>Games in window</span>
+          <span>Games tracked</span>
           <strong>{meta.upcomingCount}</strong>
         </div>
         <div className="scan-metric">

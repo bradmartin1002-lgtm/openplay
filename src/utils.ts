@@ -1,4 +1,4 @@
-import type { Game } from './types';
+import type { Game, SportKey } from './types';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -138,12 +138,114 @@ export function hexToRgba(hex: string | null | undefined, alpha: number): string
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export function searchTokens(query: string): string[] {
-  return query
-    .trim()
+const SEARCH_FILLER = new Set([
+  'a',
+  'an',
+  'and',
+  'any',
+  'are',
+  'available',
+  'couple',
+  'day',
+  'days',
+  'find',
+  'for',
+  'free',
+  'game',
+  'games',
+  'in',
+  'is',
+  'last',
+  'live',
+  'match',
+  'matches',
+  'now',
+  'of',
+  'on',
+  'play',
+  'playing',
+  'recent',
+  'schedule',
+  'score',
+  'scores',
+  'see',
+  'stream',
+  'streaming',
+  'streams',
+  'the',
+  'to',
+  'today',
+  'tonight',
+  'tv',
+  'upcoming',
+  'watch',
+  'watching',
+  'what',
+  'whats',
+]);
+
+const SPORT_WORDS: Record<string, SportKey> = {
+  baseball: 'baseball',
+  basketball: 'basketball',
+  football: 'football',
+  golf: 'golf',
+  hockey: 'hockey',
+  hoops: 'basketball',
+  mma: 'mma',
+  motorsport: 'racing',
+  racing: 'racing',
+  soccer: 'soccer',
+  tennis: 'tennis',
+};
+
+export interface ParsedSearch {
+  tokens: string[];
+  sport: SportKey | null;
+  wantsFree: boolean;
+  wantsLive: boolean;
+}
+
+/**
+ * Turn a search like "live hockey games" into a sport filter and real search
+ * words. Filler words such as "games" and "watch" are ignored.
+ */
+export function parseSearchQuery(query: string): ParsedSearch {
+  const base = query
     .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  if (!base) return { tokens: [], sport: null, wantsFree: false, wantsLive: false };
+
+  const baseWords = base.split(/\s+/).filter(Boolean);
+  const wantsFree = baseWords.some((word) => ['free', 'stream', 'streams', 'streaming'].includes(word));
+  const wantsLive = baseWords.some((word) => ['live', 'now', 'tonight'].includes(word));
+
+  const normalized = base
+    .replace(/\bice\s*hockey\b/g, 'hockey')
+    .replace(/\bformula\s+one\b/g, 'formula 1');
+  const parts = normalized.split(/\s+/).filter(Boolean);
+  let sport: SportKey | null = null;
+  const tokens: string[] = [];
+
+  for (const part of parts) {
+    if (SPORT_WORDS[part]) {
+      if (!sport) sport = SPORT_WORDS[part];
+      continue;
+    }
+    if (SEARCH_FILLER.has(part)) continue;
+    if (part === 'f1') {
+      tokens.push('formula', '1');
+      continue;
+    }
+    tokens.push(part);
+  }
+
+  return { tokens: [...new Set(tokens)], sport, wantsFree, wantsLive };
+}
+
+export function searchTokens(query: string): string[] {
+  return parseSearchQuery(query).tokens;
 }
 
 function icsEscape(value: string): string {

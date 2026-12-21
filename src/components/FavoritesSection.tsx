@@ -32,6 +32,7 @@ export function FavoritesSection({
   const favoriteGames = useMemo(() => {
     return games
       .filter((game) => {
+        if (game.status.state === 'post') return false;
         if (game.kind !== 'match' || !game.home || !game.away) return false;
         return (
           favoriteIds.has(favoriteTeamId(game.sport, game.home.name)) ||

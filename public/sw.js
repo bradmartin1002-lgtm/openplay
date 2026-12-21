@@ -1,5 +1,5 @@
 /* OpenPlay service worker: installable app shell with fresh schedule data. */
-const CACHE_NAME = 'openplay-shell-v2';
+const CACHE_NAME = 'openplay-shell-v3';
 const SHELL_URLS = [
   '/',
   '/privacy',
