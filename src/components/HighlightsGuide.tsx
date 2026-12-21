@@ -23,6 +23,9 @@ export function HighlightsGuide() {
           </span>
         </div>
 
+        <p className="swipe-hint" aria-hidden="true">
+          Swipe to see all →
+        </p>
         <div className="highlights-grid">
           {HIGHLIGHTS_CHANNELS.map((channel) => (
             <article

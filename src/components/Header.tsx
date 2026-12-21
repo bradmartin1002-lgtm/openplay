@@ -30,10 +30,12 @@ export function Header({
           <a href="#how-it-works">How it works</a>
         </nav>
         <div className="header-actions">
-          <a className={`live-pill ${liveCount > 0 ? 'is-live' : ''}`} href="#live-now">
-            <span className="live-dot" aria-hidden="true" />
-            <span>{liveCount > 0 ? `${liveCount} live now` : 'Live radar on'}</span>
-          </a>
+          {liveCount > 0 && (
+            <a className="live-pill is-live" href="#live-now">
+              <span className="live-dot" aria-hidden="true" />
+              <span>{liveCount} live now</span>
+            </a>
+          )}
           {canInstall && (
             <button
               type="button"

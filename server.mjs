@@ -783,16 +783,24 @@ const authStore = await createAuthStore({
   isProd: IS_PROD,
 });
 
+const ADSENSE_CLIENT_PATTERN = /^ca-pub-\d{10,20}$/;
+const ADSENSE_SLOT_PATTERN = /^\d{6,20}$/;
+
 function adsConfig() {
-  const client = (process.env.ADSENSE_CLIENT || '').trim();
-  const rectangle = (process.env.ADSENSE_SLOT_RECTANGLE || '').trim();
+  const clientRaw = (process.env.ADSENSE_CLIENT || '').trim();
+  const client = ADSENSE_CLIENT_PATTERN.test(clientRaw) ? clientRaw : '';
+  const slot = (value) => {
+    const id = (value || '').trim();
+    return ADSENSE_SLOT_PATTERN.test(id) ? id : '';
+  };
+  const rectangle = slot(process.env.ADSENSE_SLOT_RECTANGLE);
   return {
     client,
     slots: {
-      leaderboard: (process.env.ADSENSE_SLOT_LEADERBOARD || '').trim(),
+      leaderboard: slot(process.env.ADSENSE_SLOT_LEADERBOARD),
       rectangle,
-      feed: (process.env.ADSENSE_SLOT_FEED || '').trim(),
-      window: (process.env.ADSENSE_SLOT_WINDOW || rectangle || '').trim(),
+      feed: slot(process.env.ADSENSE_SLOT_FEED),
+      window: slot(process.env.ADSENSE_SLOT_WINDOW) || rectangle,
     },
   };
 }
@@ -855,8 +863,27 @@ if (IS_PROD) {
       },
     }),
   );
+  // Put Google's site-verification code in the real <head> so AdSense can
+  // verify the site. Google's certified consent messages then load from the
+  // same AdSense tag when they are enabled in AdSense Privacy & messaging.
   app.get('*', (_req, res) => {
-    res.sendFile(path.join(dist, 'index.html'));
+    let html;
+    try {
+      html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+    } catch {
+      res.status(503).type('text/plain').send('OpenPlay is starting. Please try again.');
+      return;
+    }
+    const client = adsConfig().client;
+    if (client) {
+      const injection = [
+        `    <meta name="google-adsense-account" content="${client}" />`,
+        `    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}" crossorigin="anonymous" data-openplay-adsense="true"></script>`,
+      ].join('\n');
+      html = html.replace('</head>', `${injection}\n  </head>`);
+    }
+    res.set('Cache-Control', 'no-cache');
+    res.type('html').send(html);
   });
 } else {
   const { createServer: createViteServer } = await import('vite');

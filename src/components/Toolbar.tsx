@@ -17,6 +17,7 @@ interface ToolbarProps {
   resultCount: number;
   query: string;
   windowDays: number;
+  onClearSearch: () => void;
 }
 
 export function Toolbar({
@@ -32,15 +33,21 @@ export function Toolbar({
   resultCount,
   query,
   windowDays,
+  onClearSearch,
 }: ToolbarProps) {
   const activeCategory = CATEGORIES.find((item) => item.key === category);
   const trimmedQuery = query.trim();
+
+  // Only show sports that have games for the current search or filter.
+  const visibleCategories = CATEGORIES.filter(
+    (item) => item.key === 'all' || item.key === category || (counts[item.key] ?? 0) > 0,
+  );
 
   return (
     <div className="toolbar-wrap">
       <div className="container">
         <div className="category-row" aria-label="Filter by sport">
-          {CATEGORIES.map((item) => {
+          {visibleCategories.map((item) => {
             const active = category === item.key;
             const count = counts[item.key] ?? 0;
             const color = item.key === 'all' ? '#d8ff3e' : SPORT_COLORS[item.key];
@@ -67,12 +74,14 @@ export function Toolbar({
             {trimmedQuery ? (
               <>
                 {' '}
-                for <span className="summary-strong">“{trimmedQuery}”</span>
+                for <span className="summary-strong">“{trimmedQuery}”</span>{' '}
+                <button type="button" className="summary-clear" onClick={onClearSearch}>
+                  Clear
+                </button>
               </>
             ) : null}
             {category !== 'all' && activeCategory ? <> in {activeCategory.label}</> : null}
             {day !== 'all' ? <> on {dayChipLabel(day, now)}</> : null}
-            <span className="summary-tail">Live first · your local time</span>
           </div>
 
           <div className="filter-controls">

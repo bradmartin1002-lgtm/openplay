@@ -71,6 +71,7 @@ export function SiteFooter() {
               <a href="#free-tv">Free TV guide</a>
               <a href="#highlights">Highlights</a>
               <a href="#how-it-works">How it works</a>
+              <a href="/privacy">Privacy</a>
               <a href="#top">Back to top</a>
             </nav>
           </div>
@@ -92,6 +93,23 @@ export function SiteFooter() {
               iPhone, iPad, tablets and computers. On Android or Pixel, tap the install icon or Chrome
               menu → Install app. On iPhone or iPad, open Safari, tap Share, then Add to Home Screen.
               Ads and favorites work the same way in the app.
+            </p>
+            <p>
+              <strong>Privacy:</strong> We use a private session cookie for accounts and Google
+              AdSense for advertising when enabled. Read our{' '}
+              <a className="footer-inline-link" href="/privacy">
+                Privacy Policy
+              </a>{' '}
+              for details and cookie choices. You can also contact us through the{' '}
+              <a
+                className="footer-inline-link"
+                href="https://github.com/bradmartin1002-lgtm/openplay/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                support page
+              </a>
+              .
             </p>
           </div>
 

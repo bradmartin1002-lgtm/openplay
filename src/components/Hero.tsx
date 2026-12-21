@@ -1,8 +1,19 @@
-import { useRef, type RefObject } from 'react';
-import { ArrowDown, ArrowRight, RefreshCw, Search, ShieldCheck, Tv, Wallet, X } from 'lucide-react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { QUICK_SEARCHES } from '../data';
-import type { Meta } from '../types';
+import type { Game, Meta } from '../types';
+import { dayChipLabel, formatLiveDetail, formatTime, localDateKey } from '../utils';
 import { ScanPanel } from './ScanPanel';
+import { SportIcon } from './SportIcon';
 
 interface HeroProps {
   meta: Meta;
@@ -10,24 +21,11 @@ interface HeroProps {
   onQueryChange: (value: string) => void;
   inputRef: RefObject<HTMLInputElement | null>;
   onQuickSearch: (term: string) => void;
-  onBrowse: () => void;
-  onOpenLounge: () => void;
+  onSubmitSearch: () => void;
+  onOpenGame: (game: Game) => void;
   resultCount: number | null;
+  suggestions: Game[];
 }
-
-const TICKER_ITEMS = [
-  'Soccer',
-  'Football',
-  'Basketball',
-  'Hockey',
-  'Baseball',
-  'Tennis',
-  'Golf',
-  'MMA',
-  'Motorsport',
-  '37 leagues & tours',
-  'One free guide',
-];
 
 export function Hero({
   meta,
@@ -35,12 +33,44 @@ export function Hero({
   onQueryChange,
   inputRef,
   onQuickSearch,
-  onBrowse,
-  onOpenLounge,
+  onSubmitSearch,
+  onOpenGame,
   resultCount,
+  suggestions,
 }: HeroProps) {
   const trimmedQuery = query.trim();
-  const tickerGroup = useRef<HTMLSpanElement>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!trimmedQuery) setPanelOpen(false);
+  }, [trimmedQuery]);
+
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setPanelOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setPanelOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const showPanel = panelOpen && trimmedQuery.length > 0;
+  const total = resultCount ?? suggestions.length;
+
+  function submitSearch() {
+    setPanelOpen(false);
+    inputRef.current?.blur();
+    onSubmitSearch();
+  }
 
   return (
     <section className="hero" id="top">
@@ -62,52 +92,118 @@ export function Hero({
             <span className="hero-accent">Find the free view.</span>
           </h1>
           <p className="hero-lede">
-            Live scores, start times and official ways to watch or listen across soccer, football,
-            hockey, basketball and more. FreeFinder scans every fixture, all day.
+            Live scores, start times and official ways to watch every sport. One free guide,
+            refreshed every 30 seconds.
           </p>
 
-          <form
-            className="hero-search"
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onBrowse();
-            }}
-          >
-            <Search className="search-icon" size={22} aria-hidden="true" />
-            <input
-              ref={inputRef}
-              type="search"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="Search teams, leagues or sports…"
-              aria-label="Search teams, leagues or sports"
-              autoComplete="off"
-              spellCheck={false}
-              enterKeyHint="search"
-            />
-            {query ? (
-              <button
-                type="button"
-                className="search-clear"
-                onClick={() => {
-                  onQueryChange('');
-                  inputRef.current?.focus();
+          <div className="hero-search-wrap" ref={wrapRef}>
+            <form
+              className="hero-search"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                submitSearch();
+              }}
+            >
+              <Search className="search-icon" size={22} aria-hidden="true" />
+              <input
+                ref={inputRef}
+                type="search"
+                value={query}
+                onChange={(event) => {
+                  onQueryChange(event.target.value);
+                  setPanelOpen(true);
                 }}
-                aria-label="Clear search"
-              >
-                <X size={18} aria-hidden="true" />
+                onFocus={() => {
+                  if (query.trim()) setPanelOpen(true);
+                }}
+                placeholder="Search teams, leagues or sports…"
+                aria-label="Search teams, leagues or sports"
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="search"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => {
+                    onQueryChange('');
+                    setPanelOpen(false);
+                    inputRef.current?.focus();
+                  }}
+                  aria-label="Clear search"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              ) : (
+                <kbd className="search-kbd" title="Press / to search">
+                  /
+                </kbd>
+              )}
+              <button type="submit" className="search-submit" aria-label="Find games">
+                <span>Find games</span>
+                <ArrowRight size={18} aria-hidden="true" />
               </button>
-            ) : (
-              <kbd className="search-kbd" title="Press / to search">
-                /
-              </kbd>
+            </form>
+
+            {showPanel && (
+              <div className="search-panel" id="search-suggestions" aria-label="Search results">
+                {suggestions.length > 0 ? (
+                  <>
+                    <div className="search-panel-head">
+                      <span>
+                        {total} {total === 1 ? 'game' : 'games'} found
+                      </span>
+                      <span className="search-panel-tip">Tap a game to open it</span>
+                    </div>
+                    <ul className="search-results">
+                      {suggestions.map((game) => {
+                        const live = game.status.state === 'in';
+                        const when = live
+                          ? `Live · ${formatLiveDetail(game)}`
+                          : `${dayChipLabel(localDateKey(game.start), new Date())} · ${formatTime(game.start)}`;
+                        return (
+                          <li key={game.id}>
+                            <button
+                              type="button"
+                              className="search-result"
+                              onClick={() => {
+                                setPanelOpen(false);
+                                onOpenGame(game);
+                              }}
+                            >
+                              <span className="search-result-icon" aria-hidden="true">
+                                <SportIcon sport={game.sport} size={16} />
+                              </span>
+                              <span className="search-result-copy">
+                                <b>{game.title}</b>
+                                <small>
+                                  {game.leagueName || game.league} · {when}
+                                </small>
+                              </span>
+                              <span className={`watch-pill watch-pill--${game.watch.status}`}>
+                                {game.watch.badge}
+                              </span>
+                              <ArrowUpRight size={15} aria-hidden="true" />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <button type="button" className="search-panel-all" onClick={submitSearch}>
+                      See all in the schedule <ArrowDown size={14} aria-hidden="true" />
+                    </button>
+                  </>
+                ) : (
+                  <div className="search-panel-empty">
+                    <b>No games found for “{trimmedQuery}”</b>
+                    <span>Try a team, league or sport. Examples: Arsenal, Lakers, Maple Leafs, PWHL.</span>
+                  </div>
+                )}
+              </div>
             )}
-            <button type="submit" className="search-submit" aria-label="Find games">
-              <span>Find games</span>
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </form>
+          </div>
 
           {trimmedQuery && resultCount !== null && (
             <div className="search-hint" role="status">
@@ -120,7 +216,7 @@ export function Hero({
                   <>No games match “{trimmedQuery}” right now</>
                 )}
               </span>
-              <button type="button" onClick={onBrowse}>
+              <button type="button" onClick={submitSearch}>
                 View results <ArrowDown size={14} aria-hidden="true" />
               </button>
             </div>
@@ -133,9 +229,6 @@ export function Hero({
                 {term}
               </button>
             ))}
-            <button type="button" className="quick-link" onClick={onOpenLounge}>
-              <Tv size={15} aria-hidden="true" /> Or watch a free live channel
-            </button>
           </div>
 
           <ul className="hero-trust" aria-label="Why OpenPlay is free and safe">
@@ -152,27 +245,6 @@ export function Hero({
         </div>
 
         <ScanPanel meta={meta} />
-      </div>
-
-      <div className="hero-ticker" aria-label="Sports covered">
-        <div className="ticker-track">
-          <span className="ticker-group" ref={tickerGroup}>
-            {TICKER_ITEMS.map((item) => (
-              <span className="ticker-item" key={item}>
-                {item}
-                <i aria-hidden="true" />
-              </span>
-            ))}
-          </span>
-          <span className="ticker-group" aria-hidden="true">
-            {TICKER_ITEMS.map((item) => (
-              <span className="ticker-item" key={item}>
-                {item}
-                <i />
-              </span>
-            ))}
-          </span>
-        </div>
       </div>
     </section>
   );

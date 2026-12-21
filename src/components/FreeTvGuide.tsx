@@ -27,6 +27,9 @@ export function FreeTvGuide({ onOpenLounge }: FreeTvGuideProps) {
           </button>
         </div>
 
+        <p className="swipe-hint" aria-hidden="true">
+          Swipe to see all →
+        </p>
         <div className="free-tv-grid">
           {FREE_TV_GUIDES.map((item) => (
             <article

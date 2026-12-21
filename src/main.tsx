@@ -10,11 +10,12 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import './styles.css';
 import App from './App';
+import { PrivacyPage } from './PrivacyPage';
+
+const isPrivacyPage = window.location.pathname.replace(/\/+$/, '') === '/privacy';
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+  <StrictMode>{isPrivacyPage ? <PrivacyPage /> : <App />}</StrictMode>,
 );
 
 // The installable app shell only runs in the production build.

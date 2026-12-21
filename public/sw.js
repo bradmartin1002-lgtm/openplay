@@ -1,7 +1,8 @@
 /* OpenPlay service worker: installable app shell with fresh schedule data. */
-const CACHE_NAME = 'openplay-shell-v1';
+const CACHE_NAME = 'openplay-shell-v2';
 const SHELL_URLS = [
   '/',
+  '/privacy',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/icons/icon-192.png',
@@ -41,18 +42,26 @@ self.addEventListener('fetch', (event) => {
   // Account and schedule APIs always use the network: no stale scores or logins.
   if (url.pathname.startsWith('/api/')) return;
 
-  // Page visits: network first. If offline, use the last saved app shell.
+  // Page visits: network first. Save the home shell and privacy page separately
+  // so an offline visit does not show the wrong page.
   if (request.mode === 'navigate') {
+    const cacheKey = url.pathname === '/privacy' ? '/privacy' : '/';
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => undefined);
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => undefined);
           }
           return response;
         })
-        .catch(() => caches.match('/').then((cached) => cached || Response.error())),
+        .catch(async () => {
+          if (cacheKey === '/privacy') {
+            const privacy = await caches.match('/privacy');
+            if (privacy) return privacy;
+          }
+          return (await caches.match('/')) || Response.error();
+        }),
     );
     return;
   }

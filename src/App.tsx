@@ -49,7 +49,10 @@ type RenderItem =
   | { type: 'game'; game: Game };
 
 function scrollToGames() {
-  document.getElementById('games')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const target = document.getElementById('games');
+  if (!target) return;
+  const top = target.getBoundingClientRect().top + window.scrollY - 76;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
 }
 
 function EmptyState({
@@ -206,7 +209,22 @@ export default function App() {
     const w = window as Window & { __openplayAdsLoaded?: boolean };
     const existing = document.querySelector<HTMLScriptElement>('script[data-openplay-adsense]');
     if (existing) {
-      if (w.__openplayAdsLoaded) setAdsReady(true);
+      // Production injects the AdSense tag into the page <head> for site
+      // verification. Queue pushes while it loads, and fall back to house ads
+      // only if the script fails.
+      const markReady = () => {
+        w.__openplayAdsLoaded = true;
+        setAdsReady(true);
+        setAdsFailed(false);
+      };
+      if (w.__openplayAdsLoaded) {
+        markReady();
+        return;
+      }
+      setAdsReady(true);
+      setAdsFailed(false);
+      existing.addEventListener('load', markReady, { once: true });
+      existing.addEventListener('error', () => { setAdsFailed(true); setAdsReady(false); }, { once: true });
       return;
     }
     const script = document.createElement('script');
@@ -455,6 +473,19 @@ export default function App() {
     return games.filter((game) => tokens.every((token) => game.search.includes(token)));
   }, [games, tokens]);
 
+  // Top matches for the search box. These ignore sport/day filters so a search
+  // always finds the right game, then opens its watch window directly.
+  const searchMatches = useMemo(() => {
+    if (tokens.length === 0) return [];
+    return [...searchFiltered]
+      .sort((a, b) => {
+        const liveDiff = (a.status.state === 'in' ? 0 : 1) - (b.status.state === 'in' ? 0 : 1);
+        if (liveDiff !== 0) return liveDiff;
+        return new Date(a.start).getTime() - new Date(b.start).getTime();
+      })
+      .slice(0, 5);
+  }, [searchFiltered, tokens.length]);
+
   const dayKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const game of games) keys.add(gameDayKey(game, now));
@@ -569,12 +600,21 @@ export default function App() {
     setFreeOnly(false);
   }, []);
 
+  const handleSearchSubmit = useCallback(() => {
+    setCategory('all');
+    setDay('all');
+    setFreeOnly(false);
+    window.setTimeout(scrollToGames, 140);
+  }, []);
+
+  const handleClearSearch = useCallback(() => setQuery(''), []);
+
   const handleQuickSearch = useCallback((term: string) => {
     setQuery(term);
     setCategory('all');
     setDay('all');
     setFreeOnly(false);
-    window.setTimeout(scrollToGames, 70);
+    window.setTimeout(scrollToGames, 140);
   }, []);
 
   const accountModal = authOpen ? (
@@ -669,9 +709,10 @@ export default function App() {
             onQueryChange={setQuery}
             inputRef={searchRef}
             onQuickSearch={handleQuickSearch}
-            onBrowse={scrollToGames}
-            onOpenLounge={openLounge}
-            resultCount={query.trim() ? sorted.length : null}
+            onSubmitSearch={handleSearchSubmit}
+            onOpenGame={openGame}
+            resultCount={query.trim() ? searchFiltered.length : null}
+            suggestions={searchMatches}
           />
 
           <div className="container top-ad-wrap">
@@ -727,6 +768,7 @@ export default function App() {
               resultCount={sorted.length}
               query={query}
               windowDays={meta.windowDays}
+              onClearSearch={handleClearSearch}
             />
 
             <div className="container schedule-layout">
