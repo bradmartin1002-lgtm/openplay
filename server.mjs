@@ -1,6 +1,7 @@
 import express from 'express';
 import compression from 'compression';
 import http from 'node:http';
+import zlib from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -874,7 +875,19 @@ app.get('/api/config', (_req, res) => {
 
 app.use('/api/auth', createAuthRouter(authStore));
 
-app.get('/api/games', async (_req, res) => {
+// Build the /api/games reply once per scan, not once per request. The bytes
+// stay the same until the next snapshot, so repeated polls cost almost no CPU.
+let snapshotPayload = null;
+
+function getSnapshotPayload() {
+  if (!snapshotPayload || snapshotPayload.snapshot !== snapshot) {
+    const json = Buffer.from(JSON.stringify(snapshot), 'utf8');
+    snapshotPayload = { snapshot, json, gzip: zlib.gzipSync(json) };
+  }
+  return snapshotPayload;
+}
+
+app.get('/api/games', async (req, res) => {
   try {
     if (!snapshot) {
       await refreshSnapshot();
@@ -885,8 +898,15 @@ app.get('/api/games', async (_req, res) => {
       res.status(503).json({ error: 'The schedule is still loading. Please try again.' });
       return;
     }
+    const payload = getSnapshotPayload();
+    const useGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+    const body = useGzip ? payload.gzip : payload.json;
     res.set('Cache-Control', 'no-store');
-    res.json(snapshot);
+    res.set('Content-Type', 'application/json; charset=utf-8');
+    res.set('Content-Length', String(body.length));
+    res.set('Vary', 'Accept-Encoding');
+    if (useGzip) res.set('Content-Encoding', 'gzip');
+    res.end(body);
   } catch (error) {
     console.error('[api/games]', error?.message || error);
     res.status(503).json({ error: 'Could not load the sports feed. Please try again in a moment.' });
