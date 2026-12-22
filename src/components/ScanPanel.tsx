@@ -54,7 +54,7 @@ export function ScanPanel({ meta }: ScanPanelProps) {
           <ShieldCheck size={14} aria-hidden="true" /> Official sources only
         </span>
         <span className="scan-timer">
-          {meta.leaguesScanned} leagues · every 30s
+          {meta.leaguesScanned} leagues · every 2 min
         </span>
       </div>
     </aside>

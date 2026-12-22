@@ -41,7 +41,7 @@ import type { AdsConfig, AppConfig, CategoryKey, Game, GamesResponse, Team } fro
 import { dayHeadline, gameDayKey, localDateKey, parseSearchQuery } from './utils';
 
 const PAGE_SIZE = 12;
-const POLL_INTERVAL_MS = 60_000;
+const POLL_INTERVAL_MS = 120_000;
 const CLOCK_INTERVAL_MS = 30_000;
 
 type RenderItem =
@@ -996,7 +996,7 @@ export default function App() {
                     `Updated ${new Date(meta.lastScanAt).toLocaleTimeString(undefined, {
                       hour: 'numeric',
                       minute: '2-digit',
-                    })} · auto-refresh on`}
+                    })} · scores update every 2 min`}
                 </span>
               </div>
             </div>

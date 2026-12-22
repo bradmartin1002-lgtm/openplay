@@ -95,7 +95,7 @@ export function Hero({
           </h1>
           <p className="hero-lede">
             Live scores, start times and official ways to watch every sport. One free guide,
-            refreshed every 30 seconds.
+            refreshed every 2 minutes.
           </p>
 
           <div className="hero-search-wrap" ref={wrapRef}>
@@ -260,7 +260,7 @@ export function Hero({
               <ShieldCheck size={15} aria-hidden="true" /> Official sources only
             </li>
             <li>
-              <RefreshCw size={15} aria-hidden="true" /> Rescans every 30 seconds
+              <RefreshCw size={15} aria-hidden="true" /> Updates every 2 minutes
             </li>
             <li>
               <Wallet size={15} aria-hidden="true" /> No account. No card.

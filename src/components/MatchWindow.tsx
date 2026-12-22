@@ -465,7 +465,7 @@ export function MatchWindow({
               <b>{game.watch.label}.</b> {game.watch.summary}
             </p>
             <div className="finder-card-foot">
-              <Radar size={14} aria-hidden="true" /> FreeFinder rescans about every 30 seconds. Results
+              <Radar size={14} aria-hidden="true" /> Scores update about every 2 minutes. Results
               refresh while this window is open.
             </div>
           </section>
