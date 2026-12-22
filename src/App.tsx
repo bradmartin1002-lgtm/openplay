@@ -41,7 +41,7 @@ import type { AdsConfig, AppConfig, CategoryKey, Game, GamesResponse, Team } fro
 import { dayHeadline, gameDayKey, localDateKey, parseSearchQuery } from './utils';
 
 const PAGE_SIZE = 12;
-const POLL_INTERVAL_MS = 20_000;
+const POLL_INTERVAL_MS = 60_000;
 const CLOCK_INTERVAL_MS = 30_000;
 
 type RenderItem =
@@ -171,9 +171,33 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let timer: number | undefined;
+    const startPolling = () => {
+      window.clearInterval(timer);
+      timer = window.setInterval(() => void loadData(true), POLL_INTERVAL_MS);
+    };
+    const stopPolling = () => {
+      window.clearInterval(timer);
+      timer = undefined;
+    };
+    // Save data: do not poll while the tab is hidden. Refresh at once when the
+    // visitor comes back, so scores are still fresh on screen.
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void loadData(true);
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
     void loadData(false);
-    const timer = window.setInterval(() => void loadData(true), POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
+    startPolling();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [loadData]);
 
   useEffect(() => {
