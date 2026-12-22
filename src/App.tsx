@@ -100,6 +100,7 @@ export default function App() {
   const [data, setData] = useState<GamesResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [slowStart, setSlowStart] = useState(false);
 
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
@@ -199,6 +200,18 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [loadData]);
+
+  // A wake-up from a quiet spell can hold the first load for a while. After
+  // a few seconds, tell the visitor to give it more time and keep the page open.
+  const firstLoadPending = !data && !error;
+  useEffect(() => {
+    if (!firstLoadPending) {
+      setSlowStart(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlowStart(true), 5_000);
+    return () => window.clearTimeout(timer);
+  }, [firstLoadPending]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), CLOCK_INTERVAL_MS);
@@ -771,11 +784,19 @@ export default function App() {
               <Radar size={34} />
             </span>
             <span className="section-kicker">FreeFinder is on it</span>
-            <h1>{error ? 'The schedule did not load.' : 'Scanning the sporting week…'}</h1>
+            <h1>
+              {error
+                ? 'The schedule did not load.'
+                : slowStart
+                  ? 'Still updating scores…'
+                  : 'Updating scores and games…'}
+            </h1>
             <p>
               {error
                 ? error
-                : 'Checking 37 leagues and tours for live and upcoming games, then matching official free ways to watch.'}
+                : slowStart
+                  ? 'OpenPlay can take about a minute to start and update scores after a quiet spell. Please keep this page open. Live and upcoming games will show here by themselves.'
+                  : 'Checking 37 leagues and tours for live and upcoming games. If the site was asleep, this can take about a minute.'}
             </p>
             {error ? (
               <button type="button" className="btn btn-lime btn-lg" onClick={() => void loadData(false)}>
