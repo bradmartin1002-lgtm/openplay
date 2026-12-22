@@ -261,6 +261,28 @@ export function searchTokens(query: string): string[] {
   return parseSearchQuery(query).tokens;
 }
 
+// Search text is built here instead of arriving in the games feed, which keeps
+// the feed small. The fields and order match the server-side version.
+export function gameSearchText(game: Game): string {
+  return [
+    game.title,
+    game.league,
+    game.leagueName,
+    game.sportLabel,
+    game.home?.name,
+    game.home?.abbr,
+    game.away?.name,
+    game.away?.abbr,
+    game.venue,
+    game.location,
+    (game.broadcasts || []).slice(0, 6).join(' '),
+    ...(game.participants || []),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+}
+
 function icsEscape(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 }

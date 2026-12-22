@@ -1533,10 +1533,25 @@ app.use('/api/auth', createAuthRouter(authStore));
 // stay the same until the next snapshot, so repeated polls cost almost no CPU.
 let snapshotPayload = null;
 
+// The browser rebuilds this search text from the game fields, so it does not
+// need to travel in every reply.
+function publicGame(game) {
+  if (!game || typeof game !== 'object' || !('search' in game)) return game;
+  const { search: _search, ...rest } = game;
+  return rest;
+}
+
 function getSnapshotPayload() {
   if (!snapshotPayload || snapshotPayload.snapshot !== snapshot) {
-    const json = Buffer.from(JSON.stringify(snapshot), 'utf8');
-    snapshotPayload = { snapshot, json, gzip: zlib.gzipSync(json) };
+    const publicSnapshot = { ...snapshot, games: snapshot.games.map(publicGame) };
+    const json = Buffer.from(JSON.stringify(publicSnapshot), 'utf8');
+    const brotli = zlib.brotliCompressSync(json, {
+      params: {
+        [zlib.constants.BROTLI_PARAM_QUALITY]: 9,
+        [zlib.constants.BROTLI_PARAM_SIZE_HINT]: json.length,
+      },
+    });
+    snapshotPayload = { snapshot, json, gzip: zlib.gzipSync(json, { level: 9 }), brotli };
   }
   return snapshotPayload;
 }
@@ -1553,13 +1568,16 @@ app.get('/api/games', async (req, res) => {
       return;
     }
     const payload = getSnapshotPayload();
-    const useGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
-    const body = useGzip ? payload.gzip : payload.json;
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    const useBrotli = /\bbr\b/.test(acceptEncoding);
+    const useGzip = !useBrotli && /\bgzip\b/.test(acceptEncoding);
+    const body = useBrotli ? payload.brotli : useGzip ? payload.gzip : payload.json;
     res.set('Cache-Control', 'no-store');
     res.set('Content-Type', 'application/json; charset=utf-8');
     res.set('Content-Length', String(body.length));
     res.set('Vary', 'Accept-Encoding');
-    if (useGzip) res.set('Content-Encoding', 'gzip');
+    if (useBrotli) res.set('Content-Encoding', 'br');
+    else if (useGzip) res.set('Content-Encoding', 'gzip');
     res.end(body);
   } catch (error) {
     console.error('[api/games]', error?.message || error);
@@ -1574,7 +1592,7 @@ app.get('/api/history', async (req, res) => {
   try {
     const reply = await historyReply(rawQuery);
     res.set('Cache-Control', 'no-store');
-    res.json(reply);
+    res.json({ ...reply, games: reply.games.map(publicGame) });
   } catch (error) {
     console.error('[api/history]', error?.message || error);
     res.set('Cache-Control', 'no-store');

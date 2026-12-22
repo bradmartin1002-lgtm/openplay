@@ -80,7 +80,6 @@ export interface Game {
   broadcasts: string[];
   link: string;
   watch: WatchInfo;
-  search: string;
 }
 
 export interface Meta {

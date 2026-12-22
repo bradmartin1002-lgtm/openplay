@@ -38,7 +38,7 @@ import { CATEGORIES, FREE_GUIDE_BY_ID, SIDEBAR_FREE_IDS, SPORT_COLORS } from './
 import { mergeFavoriteLists, useFavorites, type FavoriteTeam } from './favorites';
 import { usePwaInstall } from './pwa';
 import type { AdsConfig, AppConfig, CategoryKey, Game, GamesResponse, Team } from './types';
-import { dayHeadline, gameDayKey, localDateKey, parseSearchQuery } from './utils';
+import { dayHeadline, gameDayKey, gameSearchText, localDateKey, parseSearchQuery } from './utils';
 
 const PAGE_SIZE = 12;
 const POLL_INTERVAL_MS = 120_000;
@@ -508,7 +508,10 @@ export default function App() {
   // -------------------------------------------------------------------------
   // Filtering
   // -------------------------------------------------------------------------
-  const games = useMemo(() => data?.games ?? [], [data]);
+  const games = useMemo(
+    () => (data?.games ?? []).map((game) => ({ ...game, search: gameSearchText(game) })),
+    [data],
+  );
   const parsedQuery = useMemo(() => parseSearchQuery(deferredQuery), [deferredQuery]);
   const hasSearchIntent = parsedQuery.tokens.length > 0 || parsedQuery.sport !== null;
   const searchMode = searchActive && query.trim().length > 0;
@@ -571,17 +574,22 @@ export default function App() {
     };
   }, [searchMode, trimmedSearch]);
 
+  const historyWithSearch = useMemo(
+    () => historyGames.map((game) => ({ ...game, search: gameSearchText(game) })),
+    [historyGames],
+  );
+
   const earlierGames = useMemo(() => {
     if (!searchMode) return [];
     const seen = new Set(games.map((game) => game.id));
-    return historyGames.filter(
+    return historyWithSearch.filter(
       (game) =>
         game.status.state === 'post' &&
         !seen.has(game.id) &&
         (!parsedQuery.sport || game.sport === parsedQuery.sport) &&
         parsedQuery.tokens.every((token) => game.search.includes(token)),
     );
-  }, [historyGames, games, searchMode, parsedQuery]);
+  }, [historyWithSearch, games, searchMode, parsedQuery]);
 
   // Top matches for the search box. Live games come first, then free upcoming
   // games, recent finals and other upcoming games.
