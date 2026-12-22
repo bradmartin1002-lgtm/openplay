@@ -6986,6 +6986,60 @@ ol {
   color: var(--lime);
 }
 
+.search-listen-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.search-listen-btn:hover {
+  border-color: rgba(216, 255, 62, 0.45);
+  color: var(--lime);
+}
+
+.search-history-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.search-history-note .spin {
+  color: var(--lime);
+  flex: 0 0 auto;
+}
+
+.search-empty-note {
+  max-width: 520px;
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.search-empty-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
 .search-card-source {
   margin: 0;
   overflow: hidden;
@@ -7093,7 +7147,8 @@ ol {
   }
 
   .search-watch-btn,
-  .search-details-btn {
+  .search-details-btn,
+  .search-listen-btn {
     min-height: 44px;
   }
 }

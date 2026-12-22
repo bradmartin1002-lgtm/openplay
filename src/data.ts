@@ -7,6 +7,8 @@ export const CATEGORIES: { key: CategoryKey; label: string }[] = [
   { key: 'basketball', label: 'Basketball' },
   { key: 'hockey', label: 'Hockey' },
   { key: 'baseball', label: 'Baseball' },
+  { key: 'volleyball', label: 'Volleyball' },
+  { key: 'lacrosse', label: 'Lacrosse' },
   { key: 'tennis', label: 'Tennis' },
   { key: 'golf', label: 'Golf' },
   { key: 'mma', label: 'MMA' },
@@ -19,6 +21,8 @@ export const SPORT_COLORS: Record<SportKey, string> = {
   basketball: '#ffb52e',
   hockey: '#58dcff',
   baseball: '#7aa7ff',
+  volleyball: '#ffd166',
+  lacrosse: '#8be0c8',
   tennis: '#e8ff4d',
   golf: '#5fe398',
   mma: '#ff5f70',
@@ -31,13 +35,15 @@ export const SPORT_LABELS: Record<SportKey, string> = {
   basketball: 'Basketball',
   hockey: 'Hockey',
   baseball: 'Baseball',
+  volleyball: 'Volleyball',
+  lacrosse: 'Lacrosse',
   tennis: 'Tennis',
   golf: 'Golf',
   mma: 'MMA',
   racing: 'Motorsport',
 };
 
-export const QUICK_SEARCHES = ['Hockey games', 'Arsenal', 'Lakers', 'Maple Leafs'];
+export const QUICK_SEARCHES = ['College basketball', 'NHL', 'Premier League', 'Lakers'];
 
 // Date of the last manual check of every official channel link in this file.
 export const CHANNELS_CHECKED = 'December 2026';

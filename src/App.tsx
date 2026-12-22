@@ -29,7 +29,7 @@ import { Hero } from './components/Hero';
 import { HighlightsGuide } from './components/HighlightsGuide';
 import { LiveRail } from './components/LiveRail';
 import { MatchWindow } from './components/MatchWindow';
-import { SearchResults, type SearchTab } from './components/SearchResults';
+import { SearchResults, type HistoryState, type SearchTab } from './components/SearchResults';
 import { SiteFooter } from './components/SiteFooter';
 import { SportIcon } from './components/SportIcon';
 import { Toolbar } from './components/Toolbar';
@@ -102,9 +102,13 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [slowStart, setSlowStart] = useState(false);
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const deferredQuery = useDeferredValue(query);
-  const [searchActive, setSearchActive] = useState(false);
+  const [searchActive, setSearchActive] = useState(() => query.trim().length > 0);
+  const [historyGames, setHistoryGames] = useState<Game[]>([]);
+  const [historyTeams, setHistoryTeams] = useState<string[]>([]);
+  const [historyDays, setHistoryDays] = useState(21);
+  const [historyState, setHistoryState] = useState<HistoryState>('idle');
   const [category, setCategory] = useState<CategoryKey>('all');
   const [day, setDay] = useState('all');
   const [freeOnly, setFreeOnly] = useState(false);
@@ -523,6 +527,62 @@ export default function App() {
     );
   }, [games, hasSearchIntent, parsedQuery]);
 
+  // Past games for the current search (last 3 weeks), loaded only while the
+  // search view is open. One request per search, cached on the server.
+  const trimmedSearch = deferredQuery.trim();
+  useEffect(() => {
+    if (!searchMode || trimmedSearch.length < 2) {
+      setHistoryGames([]);
+      setHistoryTeams([]);
+      setHistoryState('idle');
+      return;
+    }
+    const controller = new AbortController();
+    setHistoryState('loading');
+    const timer = window.setTimeout(() => {
+      fetch(`/api/history?q=${encodeURIComponent(trimmedSearch)}`, {
+        signal: controller.signal,
+        cache: 'no-store',
+      })
+        .then(async (response) => {
+          const payload = (await response.json().catch(() => null)) as
+            | { games?: Game[]; teams?: string[]; historyDays?: number }
+            | null;
+          if (!response.ok || !payload || !Array.isArray(payload.games)) {
+            throw new Error('Past games did not load.');
+          }
+          setHistoryGames(payload.games);
+          setHistoryTeams(Array.isArray(payload.teams) ? payload.teams : []);
+          if (typeof payload.historyDays === 'number' && payload.historyDays > 0) {
+            setHistoryDays(payload.historyDays);
+          }
+          setHistoryState('done');
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setHistoryGames([]);
+          setHistoryTeams([]);
+          setHistoryState('error');
+        });
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchMode, trimmedSearch]);
+
+  const earlierGames = useMemo(() => {
+    if (!searchMode) return [];
+    const seen = new Set(games.map((game) => game.id));
+    return historyGames.filter(
+      (game) =>
+        game.status.state === 'post' &&
+        !seen.has(game.id) &&
+        (!parsedQuery.sport || game.sport === parsedQuery.sport) &&
+        parsedQuery.tokens.every((token) => game.search.includes(token)),
+    );
+  }, [historyGames, games, searchMode, parsedQuery]);
+
   // Top matches for the search box. Live games come first, then free upcoming
   // games, recent finals and other upcoming games.
   const searchMatches = useMemo(() => {
@@ -674,10 +734,26 @@ export default function App() {
     setFreeOnly(false);
   }, []);
 
-  const handleQueryChange = useCallback((value: string) => {
-    setQuery(value);
-    if (!value.trim()) setSearchActive(false);
+  const setSearchParam = useCallback((value: string | null) => {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set('q', value);
+    else url.searchParams.delete('q');
+    window.history.replaceState({}, '', url);
   }, []);
+
+  const handleQueryChange = useCallback(
+    (value: string) => {
+      setQuery(value);
+      if (!value.trim()) {
+        setSearchActive(false);
+        setSearchParam(null);
+      } else if (searchActive) {
+        // Keep the shared link in step while the visitor refines a search.
+        setSearchParam(value.trim());
+      }
+    },
+    [searchActive, setSearchParam],
+  );
 
   const scrollToSearchResults = useCallback(() => {
     const target = document.getElementById('search-results');
@@ -689,6 +765,16 @@ export default function App() {
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }, []);
 
+  // A shared search link (/?q=...) opens straight on its results.
+  const deepSearchDone = useRef(false);
+  useEffect(() => {
+    if (deepSearchDone.current || !data || !searchMode) return;
+    deepSearchDone.current = true;
+    if (new URLSearchParams(window.location.search).get('q')) {
+      window.setTimeout(scrollToSearchResults, 220);
+    }
+  }, [data, searchMode, scrollToSearchResults]);
+
   const handleSearchSubmit = useCallback(() => {
     const trimmed = query.trim();
     setCategory('all');
@@ -696,23 +782,26 @@ export default function App() {
     setFreeOnly(false);
     if (!trimmed) {
       setSearchActive(false);
+      setSearchParam(null);
       window.setTimeout(scrollToGames, 140);
       return;
     }
     setSearchActive(true);
+    setSearchParam(trimmed);
     window.setTimeout(scrollToSearchResults, 160);
-  }, [query, scrollToSearchResults]);
+  }, [query, scrollToSearchResults, setSearchParam]);
 
   const handleClearSearch = useCallback(() => setQuery(''), []);
 
   const handleExitSearch = useCallback(() => {
     setQuery('');
     setSearchActive(false);
+    setSearchParam(null);
     setCategory('all');
     setDay('all');
     setFreeOnly(false);
     window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60);
-  }, []);
+  }, [setSearchParam]);
 
   const handleNavigate = useCallback(
     (hash: string) => {
@@ -720,6 +809,7 @@ export default function App() {
       if (!['#games', '#favorites', '#live-now'].includes(hash)) return false;
       setQuery('');
       setSearchActive(false);
+      setSearchParam(null);
       setCategory('all');
       setDay('all');
       setFreeOnly(false);
@@ -731,7 +821,7 @@ export default function App() {
       }, 180);
       return true;
     },
-    [searchActive],
+    [searchActive, setSearchParam],
   );
 
   const handleQuickSearch = useCallback(
@@ -741,9 +831,10 @@ export default function App() {
       setDay('all');
       setFreeOnly(false);
       setSearchActive(true);
+      setSearchParam(term);
       window.setTimeout(scrollToSearchResults, 160);
     },
-    [scrollToSearchResults],
+    [scrollToSearchResults, setSearchParam],
   );
 
   const accountModal = authOpen ? (
@@ -796,7 +887,7 @@ export default function App() {
                 ? error
                 : slowStart
                   ? 'OpenPlay can take about a minute to start and update scores after a quiet spell. Please keep this page open. Live and upcoming games will show here by themselves.'
-                  : 'Checking 38 leagues and tours for live and upcoming games. If the site was asleep, this can take about a minute.'}
+                  : 'Checking 66 leagues and tours for live, past and upcoming games. If the site was asleep, this can take about a minute.'}
             </p>
             {error ? (
               <button type="button" className="btn btn-lime btn-lg" onClick={() => void loadData(false)}>
@@ -849,8 +940,9 @@ export default function App() {
             onQuickSearch={handleQuickSearch}
             onSubmitSearch={handleSearchSubmit}
             onOpenGame={openGame}
-            resultCount={query.trim() ? searchFiltered.length : null}
+            resultCount={query.trim() ? searchFiltered.length + earlierGames.length : null}
             suggestions={searchMatches}
+            checkingPast={historyState === 'loading'}
           />
 
           <div className="container top-ad-wrap">
@@ -862,6 +954,10 @@ export default function App() {
               query={deferredQuery}
               parsed={parsedQuery}
               results={searchFiltered}
+              earlier={earlierGames}
+              historyState={historyState}
+              historyTeams={historyTeams}
+              historyDays={historyDays}
               now={now}
               preferredTab={preferredSearchTab}
               onOpen={openGame}

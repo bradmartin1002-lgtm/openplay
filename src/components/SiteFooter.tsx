@@ -6,7 +6,7 @@ const STEPS = [
   {
     number: '01',
     title: 'Scans the whole week',
-    body: 'FreeFinder checks 38 leagues and tours for live and upcoming games, then refreshes scores and start times about every 30 seconds.',
+    body: 'FreeFinder checks 66 leagues and tours for live and upcoming games, then refreshes scores and start times about every 30 seconds.',
     icon: <Radar size={20} aria-hidden="true" />,
   },
   {
@@ -91,7 +91,7 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
 
           <div className="footer-notes">
             <p>
-              <strong>Data:</strong> schedules, scores and team marks come from ESPN. Free streams,
+              <strong>Data:</strong> schedules, scores and team marks come from ESPN and official league feeds. Free streams,
               highlights, replays and channels are provided by official leagues, broadcasters and
               platforms. Availability, blackout rules and account requirements vary by country and
               can change without notice.

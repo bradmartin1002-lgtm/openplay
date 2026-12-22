@@ -5,6 +5,8 @@ import {
   CircleCheck,
   Clapperboard,
   ExternalLink,
+  Headphones,
+  LoaderCircle,
   Search,
   SearchX,
   X,
@@ -25,11 +27,16 @@ import { SportIcon } from './SportIcon';
 import { TeamCrest } from './TeamCrest';
 
 export type SearchTab = 'all' | 'live' | 'free' | 'recent' | 'upcoming';
+export type HistoryState = 'idle' | 'loading' | 'done' | 'error';
 
 interface SearchResultsProps {
   query: string;
   parsed: ParsedSearch;
   results: Game[];
+  earlier: Game[];
+  historyState: HistoryState;
+  historyTeams: string[];
+  historyDays: number;
   now: Date;
   preferredTab: SearchTab;
   onOpen: (game: Game) => void;
@@ -38,6 +45,7 @@ interface SearchResultsProps {
 
 const PAGE_SIZE = 24;
 const MOBILE_PAGE_SIZE = 12;
+const HIGH_SCHOOL_PATTERN = /\b(high\s*school|highschool|varsity|prep)\b/i;
 
 function initialPageSize(): number {
   try {
@@ -69,6 +77,7 @@ function SearchCard({ game, now, onOpen }: { game: Game; now: Date; onOpen: (gam
   const isPost = game.status.state === 'post';
   const isMatch = game.kind === 'match' && game.home && game.away;
   const primary = game.watch.primary;
+  const listen = isPost ? null : game.watch.options.find((option) => option.kind === 'listen');
   const dayKey = localDateKey(game.start);
   const whenText = isLive
     ? `Live · ${formatLiveDetail(game)}`
@@ -146,6 +155,19 @@ function SearchCard({ game, now, onOpen }: { game: Game; now: Date; onOpen: (gam
         <button type="button" className="search-details-btn" onClick={() => onOpen(game)}>
           Details
         </button>
+        {listen && (
+          <a
+            className="search-listen-btn"
+            href={listen.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Listen live: ${game.title} (${listen.label})`}
+            title={listen.label}
+          >
+            <Headphones size={15} aria-hidden="true" />
+            <span>Listen</span>
+          </a>
+        )}
       </div>
       <p className="search-card-source" title={primary.label}>
         {primary.label}
@@ -158,6 +180,10 @@ export function SearchResults({
   query,
   parsed,
   results,
+  earlier,
+  historyState,
+  historyTeams,
+  historyDays,
   now,
   preferredTab,
   onOpen,
@@ -195,13 +221,13 @@ export function SearchResults({
 
   const counts = useMemo(
     () => ({
-      all: results.length,
+      all: results.length + earlier.length,
       live: live.length,
       free: free.length,
-      recent: recent.length,
+      recent: recent.length + earlier.length,
       upcoming: upcoming.length,
     }),
-    [results.length, live.length, free.length, recent.length, upcoming.length],
+    [results.length, earlier.length, live.length, free.length, recent.length, upcoming.length],
   );
 
   const [tab, setTab] = useState<SearchTab>(() =>
@@ -220,6 +246,11 @@ export function SearchResults({
     if (tab !== 'all' && counts[tab] === 0) setTab('all');
   }, [counts, tab]);
 
+  const earlierTitle =
+    historyTeams.length > 0
+      ? `Earlier results for ${historyTeams.slice(0, 3).join(', ')}`
+      : 'Earlier results';
+
   const sectionsByKey = useMemo(
     () => ({
       live: {
@@ -234,26 +265,34 @@ export function SearchResults({
         note: 'Upcoming games with a free stream or a free TV check. Availability depends on your country.',
         games: free,
       },
-      recent: {
-        key: 'recent' as const,
-        title: 'Recent finals · last 2 days',
-        note: 'Finished games with final scores. Watch highlights and recaps on official channels.',
-        games: recent,
-      },
       upcoming: {
         key: 'upcoming' as const,
         title: 'Upcoming games',
         note: 'No free stream confirmed yet. Open the official match centre for TV listings.',
         games: upcoming,
       },
+      recent: {
+        key: 'recent' as const,
+        title: 'Recent finals · last 2 days',
+        note: 'Finished games with final scores. Watch highlights and recaps on official channels.',
+        games: recent,
+      },
+      earlier: {
+        key: 'earlier' as const,
+        title: `${earlierTitle} · last ${historyDays} days`,
+        note: 'Past games with final scores, found for your search. Open a game for official recaps, highlights and radio.',
+        games: earlier,
+      },
     }),
-    [live, free, recent, upcoming],
+    [live, free, upcoming, recent, earlier, earlierTitle, historyDays],
   );
 
   const sections = useMemo(() => {
-    const order: Exclude<SearchTab, 'all'>[] =
-      tab === 'all' ? ['live', 'free', 'recent', 'upcoming'] : [tab];
-    return order.map((key) => sectionsByKey[key]).filter((section) => section.games.length > 0);
+    let keys: ('live' | 'free' | 'upcoming' | 'recent' | 'earlier')[];
+    if (tab === 'all') keys = ['live', 'free', 'upcoming', 'recent', 'earlier'];
+    else if (tab === 'recent') keys = ['recent', 'earlier'];
+    else keys = [tab];
+    return keys.map((key) => sectionsByKey[key]).filter((section) => section.games.length > 0);
   }, [tab, sectionsByKey]);
 
   const activeTotal = useMemo(
@@ -275,8 +314,8 @@ export function SearchResults({
     { key: 'all', label: 'All' },
     { key: 'live', label: 'Live now' },
     { key: 'free', label: 'Free to watch' },
-    { key: 'recent', label: 'Recent finals' },
     { key: 'upcoming', label: 'Upcoming' },
+    { key: 'recent', label: 'Finals' },
   ];
   const visibleTabs = tabs.filter((item) => item.key === 'all' || counts[item.key] > 0);
 
@@ -285,6 +324,9 @@ export function SearchResults({
     parsed.sport && parsed.tokens.length === 0
       ? `${sportTitle} games`
       : `Results for “${query.trim()}”`;
+  const historyLoading = historyState === 'loading';
+  const showHistoryNote = historyLoading && (tab === 'all' || tab === 'recent');
+  const asksHighSchool = HIGH_SCHOOL_PATTERN.test(query);
 
   return (
     <section className="search-view container" id="search-results" aria-labelledby="search-results-title">
@@ -295,8 +337,9 @@ export function SearchResults({
           </span>
           <h2 id="search-results-title">{title}</h2>
           <p>
-            Live games, finals from the last 2 days, and direct links to watch free or open the
-            official source.
+            Live games, finals from the last 2 days, past games from the last {historyDays} days,
+            and games in the next 8 days. Open any game for scores and official ways to watch or
+            listen.
           </p>
         </div>
         <div className="search-view-actions">
@@ -329,16 +372,48 @@ export function SearchResults({
         </div>
       )}
 
-      {counts.all === 0 ? (
+      {counts.all === 0 && historyLoading ? (
+        <div className="search-history-note" role="status">
+          <LoaderCircle className="spin" size={18} aria-hidden="true" />
+          <span>Searching past games for “{query.trim()}”…</span>
+        </div>
+      ) : counts.all === 0 ? (
         <div className="empty-state search-empty">
           <span className="empty-icon">
             <SearchX size={28} aria-hidden="true" />
           </span>
           <h3>No games found for “{query.trim()}”</h3>
           <p>
-            Try a team, league or sport. Examples: Hockey games, Arsenal, Lakers, Maple Leafs. We
-            show live games, finals from the last 2 days, and games in the next 8 days.
+            {asksHighSchool
+              ? 'OpenPlay does not list high school games yet. For high school scores, use the official score sites below.'
+              : `Try a team, city, league or sport. Examples: Lakers, Boston, NCAA hockey, Premier League. We show live games, finals from the last 2 days, past games from the last ${historyDays} days, and games in the next 8 days.`}
           </p>
+          {asksHighSchool && (
+            <>
+              <p className="search-empty-note">
+                High school schedules and scores come from each state or school. OpenPlay can add
+                them when a free, official data source is available.
+              </p>
+              <div className="search-empty-links">
+                <a
+                  className="btn btn-ghost"
+                  href="https://www.maxpreps.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  MaxPreps <ExternalLink size={14} aria-hidden="true" />
+                </a>
+                <a
+                  className="btn btn-ghost"
+                  href="https://www.nfhsnetwork.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  NFHS Network <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              </div>
+            </>
+          )}
           <button type="button" className="btn btn-lime" onClick={onClear}>
             Clear search
           </button>
@@ -375,6 +450,13 @@ export function SearchResults({
               )}
             </Fragment>
           ))}
+
+          {showHistoryNote && (
+            <div className="search-history-note" role="status">
+              <LoaderCircle className="spin" size={18} aria-hidden="true" />
+              <span>Searching past games for “{query.trim()}”…</span>
+            </div>
+          )}
 
           {activeTotal > shownTotal && (
             <div className="load-more-wrap">

@@ -4,6 +4,8 @@ export type SportKey =
   | 'basketball'
   | 'hockey'
   | 'baseball'
+  | 'volleyball'
+  | 'lacrosse'
   | 'tennis'
   | 'golf'
   | 'mma'

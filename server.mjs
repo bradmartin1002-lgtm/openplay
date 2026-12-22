@@ -24,6 +24,8 @@ const SPORTS = {
   basketball: 'Basketball',
   hockey: 'Hockey',
   baseball: 'Baseball',
+  volleyball: 'Volleyball',
+  lacrosse: 'Lacrosse',
   tennis: 'Tennis',
   golf: 'Golf',
   mma: 'MMA',
@@ -55,30 +57,60 @@ const LEAGUES = [
   { key: 'bra.1', sport: 'soccer', slug: 'bra.1', league: 'Brasileirão', leagueName: 'Brazilian Serie A', mode: 'day' },
   { key: 'arg.1', sport: 'soccer', slug: 'arg.1', league: 'Liga Profesional', leagueName: 'Argentine Liga Profesional de Fútbol', mode: 'day' },
   { key: 'conmebol.libertadores', sport: 'soccer', slug: 'conmebol.libertadores', league: 'Libertadores', leagueName: 'CONMEBOL Libertadores', mode: 'day' },
+  { key: 'sco.1', sport: 'soccer', slug: 'sco.1', league: 'Scottish Premiership', leagueName: 'Scottish Premiership', mode: 'day' },
+  { key: 'tur.1', sport: 'soccer', slug: 'tur.1', league: 'Turkish Super Lig', leagueName: 'Turkish Super Lig', mode: 'day' },
+  { key: 'bel.1', sport: 'soccer', slug: 'bel.1', league: 'Belgian Pro League', leagueName: 'Belgian Pro League', mode: 'day' },
+  { key: 'sui.1', sport: 'soccer', slug: 'sui.1', league: 'Swiss Super League', leagueName: 'Swiss Super League', mode: 'day' },
+  { key: 'aut.1', sport: 'soccer', slug: 'aut.1', league: 'Austrian Bundesliga', leagueName: 'Austrian Bundesliga', mode: 'day' },
+  { key: 'eng.3', sport: 'soccer', slug: 'eng.3', league: 'English League One', leagueName: 'English League One', mode: 'day' },
+  { key: 'eng.4', sport: 'soccer', slug: 'eng.4', league: 'English League Two', leagueName: 'English League Two', mode: 'day' },
+  { key: 'jpn.1', sport: 'soccer', slug: 'jpn.1', league: 'J1 League', leagueName: 'Japanese J1 League', mode: 'day' },
+  { key: 'aus.1', sport: 'soccer', slug: 'aus.1', league: 'A-League Men', leagueName: 'Australian A-League Men', mode: 'day' },
+  { key: 'usa.usl.1', sport: 'soccer', slug: 'usa.usl.1', league: 'USL Championship', leagueName: 'USL Championship', mode: 'day' },
+  { key: 'mex.w.1', sport: 'soccer', slug: 'mex.w.1', league: 'Liga MX Femenil', leagueName: 'Mexican Liga BBVA MX Femenil', mode: 'day' },
+  { key: 'usa.ncaa.m.1', sport: 'soccer', slug: 'usa.ncaa.m.1', league: 'NCAA Men’s Soccer', leagueName: 'NCAA Men’s Soccer', mode: 'day' },
+  { key: 'usa.ncaa.w.1', sport: 'soccer', slug: 'usa.ncaa.w.1', league: 'NCAA Women’s Soccer', leagueName: 'NCAA Women’s Soccer', mode: 'day' },
 
   { key: 'nfl', sport: 'football', slug: 'nfl', league: 'NFL', leagueName: 'National Football League', mode: 'day' },
   { key: 'college-football', sport: 'football', slug: 'college-football', league: 'College Football', leagueName: 'NCAA Football', mode: 'day' },
+  { key: 'cfl', sport: 'football', slug: 'cfl', league: 'CFL', leagueName: 'Canadian Football League', mode: 'day' },
+  { key: 'ufl', sport: 'football', slug: 'ufl', league: 'UFL', leagueName: 'United Football League', mode: 'day' },
 
   { key: 'nba', sport: 'basketball', slug: 'nba', league: 'NBA', leagueName: 'National Basketball Association', mode: 'day' },
   { key: 'wnba', sport: 'basketball', slug: 'wnba', league: 'WNBA', leagueName: 'Women’s National Basketball Association', mode: 'day' },
   { key: 'mens-college-basketball', sport: 'basketball', slug: 'mens-college-basketball', league: 'Men’s College Basketball', leagueName: 'NCAA Men’s Basketball', mode: 'day' },
   { key: 'womens-college-basketball', sport: 'basketball', slug: 'womens-college-basketball', league: 'Women’s College Basketball', leagueName: 'NCAA Women’s Basketball', mode: 'day' },
   { key: 'nbl', sport: 'basketball', slug: 'nbl', league: 'NBL', leagueName: 'Australian National Basketball League', mode: 'day' },
+  { key: 'nba-development', sport: 'basketball', slug: 'nba-development', league: 'NBA G League', leagueName: 'NBA G League', mode: 'day' },
 
   { key: 'nhl', sport: 'hockey', slug: 'nhl', league: 'NHL', leagueName: 'National Hockey League', mode: 'day' },
   { key: 'pwhl', sport: 'hockey', slug: 'pwhl', league: 'PWHL', leagueName: 'Professional Women’s Hockey League', mode: 'day' },
   { key: 'mens-college-hockey', sport: 'hockey', slug: 'mens-college-hockey', league: 'NCAA Hockey', leagueName: 'NCAA Men’s Ice Hockey', mode: 'day' },
+  { key: 'womens-college-hockey', sport: 'hockey', slug: 'womens-college-hockey', league: 'NCAA Women’s Hockey', leagueName: 'NCAA Women’s Ice Hockey', mode: 'day' },
   { key: 'fphl', sport: 'hockey', slug: 'fphl', league: 'FPHL', leagueName: 'Federal Prospects Hockey League', mode: 'day' },
 
   { key: 'mlb', sport: 'baseball', slug: 'mlb', league: 'MLB', leagueName: 'Major League Baseball', mode: 'day' },
+  { key: 'college-baseball', sport: 'baseball', slug: 'college-baseball', league: 'NCAA Baseball', leagueName: 'NCAA College Baseball', mode: 'day' },
+
+  { key: 'mens-college-volleyball', sport: 'volleyball', slug: 'mens-college-volleyball', league: 'NCAA Men’s Volleyball', leagueName: 'NCAA Men’s Volleyball', mode: 'day' },
+  { key: 'womens-college-volleyball', sport: 'volleyball', slug: 'womens-college-volleyball', league: 'NCAA Women’s Volleyball', leagueName: 'NCAA Women’s Volleyball', mode: 'day' },
+
+  { key: 'mens-college-lacrosse', sport: 'lacrosse', slug: 'mens-college-lacrosse', league: 'NCAA Men’s Lacrosse', leagueName: 'NCAA Men’s Lacrosse', mode: 'day' },
+  { key: 'womens-college-lacrosse', sport: 'lacrosse', slug: 'womens-college-lacrosse', league: 'NCAA Women’s Lacrosse', leagueName: 'NCAA Women’s Lacrosse', mode: 'day' },
+  { key: 'pll', sport: 'lacrosse', slug: 'pll', league: 'PLL', leagueName: 'Premier Lacrosse League', mode: 'range' },
 
   { key: 'atp', sport: 'tennis', slug: 'atp', league: 'ATP Tour', leagueName: 'ATP Tour', mode: 'range' },
   { key: 'wta', sport: 'tennis', slug: 'wta', league: 'WTA Tour', leagueName: 'WTA Tour', mode: 'range' },
   { key: 'pga', sport: 'golf', slug: 'pga', league: 'PGA Tour', leagueName: 'PGA Tour', mode: 'range' },
   { key: 'lpga', sport: 'golf', slug: 'lpga', league: 'LPGA Tour', leagueName: 'LPGA Tour', mode: 'range' },
+  { key: 'eur', sport: 'golf', slug: 'eur', league: 'DP World Tour', leagueName: 'DP World Tour', mode: 'range' },
+  { key: 'ntw', sport: 'golf', slug: 'ntw', league: 'Korn Ferry Tour', leagueName: 'Korn Ferry Tour', mode: 'range' },
   { key: 'ufc', sport: 'mma', slug: 'ufc', league: 'UFC', leagueName: 'Ultimate Fighting Championship', mode: 'range' },
+  { key: 'pfl', sport: 'mma', slug: 'pfl', league: 'PFL', leagueName: 'Professional Fighters League', mode: 'range' },
   { key: 'f1', sport: 'racing', slug: 'f1', league: 'Formula 1', leagueName: 'Formula 1', mode: 'range' },
   { key: 'nascar-premier', sport: 'racing', slug: 'nascar-premier', league: 'NASCAR Cup', leagueName: 'NASCAR Cup Series', mode: 'range' },
+  { key: 'irl', sport: 'racing', slug: 'irl', league: 'IndyCar', leagueName: 'NTT IndyCar Series', mode: 'range' },
+  { key: 'nhra', sport: 'racing', slug: 'nhra', league: 'NHRA', leagueName: 'NHRA Drag Racing', mode: 'range' },
 ];
 
 const LINKS = {
@@ -238,6 +270,8 @@ const HIGHLIGHTS = {
   'usa.1': youtubeHighlight('MLS', 'MLS highlights', 'Free match highlights, recaps and top plays from the official MLS YouTube channel.'),
   'mex.1': youtubeHighlight('LigaBBVAMX', 'Liga MX highlights', 'Free match highlights, recaps and top plays from the official Liga MX YouTube channel.'),
   'eng.2': youtubeHighlight('EFL', 'EFL highlights', 'Free match highlights, recaps and top plays from the official EFL YouTube channel.'),
+  'eng.3': youtubeHighlight('EFL', 'EFL highlights', 'Free match highlights, recaps and top plays from the official EFL YouTube channel.'),
+  'eng.4': youtubeHighlight('EFL', 'EFL highlights', 'Free match highlights, recaps and top plays from the official EFL YouTube channel.'),
   'usa.nwsl': youtubeHighlight('NWSLsoccer', 'NWSL highlights on YouTube', 'Free highlights, clips and archive videos from the NWSL. NWSL+ carries live games and replays in supported regions.'),
   'eng.w.1': youtubeHighlight('BarclaysWSL', 'Women’s Super League highlights', 'Free highlights and clips from the Barclays Women’s Super League on its official YouTube channel.'),
   'uefa.wchampions': youtubeHighlight('UEFA', 'UEFA women’s highlights', 'Free highlights and recaps from UEFA women’s competitions on the official UEFA YouTube channel.'),
@@ -246,22 +280,37 @@ const HIGHLIGHTS = {
   'conmebol.libertadores': youtubeHighlight('Libertadores', 'Libertadores highlights', 'Free match highlights and recaps from the official CONMEBOL Libertadores YouTube channel.'),
   nfl: youtubeHighlight('NFL', 'NFL highlights on YouTube', 'Free game highlights, recaps and features from the official NFL YouTube channel.'),
   'college-football': youtubeHighlight('CFBPlayoff', 'College Football Playoff highlights', 'Free highlights and recaps from the official College Football Playoff YouTube channel.'),
+  cfl: youtubeHighlight('CFL', 'CFL highlights on YouTube', 'Free highlights and recaps from the official Canadian Football League YouTube channel.'),
   nba: youtubeHighlight('NBA', 'NBA highlights on YouTube', 'Free game highlights, recaps and classic clips from the official NBA YouTube channel.'),
   wnba: youtubeHighlight('WNBA', 'WNBA highlights on YouTube', 'Free game highlights, recaps and features from the official WNBA YouTube channel.'),
   'mens-college-basketball': youtubeHighlight('MarchMadness', 'March Madness highlights', 'Free highlights and recaps from the official NCAA March Madness YouTube channel.'),
   'womens-college-basketball': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free NCAA highlights, including women’s college basketball, on the official NCAA YouTube channel.'),
   nbl: youtubeHighlight('NBL', 'NBL highlights on YouTube', 'Free highlights and recaps from the official Australian NBL YouTube channel.'),
+  'nba-development': youtubeHighlight('GLeague', 'NBA G League highlights', 'Free highlights and recaps from the official NBA G League YouTube channel.'),
   nhl: youtubeHighlight('NHL', 'NHL highlights on YouTube', 'Free game highlights, recaps and features from the official NHL YouTube channel.'),
   pwhl: youtubeHighlight('thepwhlofficial', 'PWHL highlights & replays on YouTube', 'Free highlights, recaps and replays from the official PWHL YouTube channel.'),
   'mens-college-hockey': youtubeHighlight('NCAAHockey', 'NCAA Hockey highlights', 'Free highlights and clips from NCAA men’s ice hockey on the official NCAA Hockey YouTube channel.'),
+  'womens-college-hockey': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free highlights and recaps from NCAA championships on the official NCAA YouTube channel.'),
+  'college-baseball': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free highlights and recaps from NCAA championships on the official NCAA YouTube channel.'),
+  'mens-college-volleyball': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free highlights and recaps from NCAA championships on the official NCAA YouTube channel.'),
+  'womens-college-volleyball': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free highlights and recaps from NCAA championships on the official NCAA YouTube channel.'),
+  'mens-college-lacrosse': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free highlights and recaps from NCAA championships on the official NCAA YouTube channel.'),
+  'womens-college-lacrosse': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free highlights and recaps from NCAA championships on the official NCAA YouTube channel.'),
+  'usa.ncaa.m.1': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free highlights and recaps from NCAA championships on the official NCAA YouTube channel.'),
+  'usa.ncaa.w.1': youtubeHighlight('NCAA', 'NCAA highlights on YouTube', 'Free highlights and recaps from NCAA championships on the official NCAA YouTube channel.'),
+  pll: youtubeHighlight('PLL', 'PLL highlights on YouTube', 'Free highlights and recaps from the official Premier Lacrosse League YouTube channel.'),
   mlb: youtubeHighlight('MLB', 'MLB highlights on YouTube', 'Free highlights, big plays and classic moments from the official MLB YouTube channel.'),
   atp: youtubeHighlight('ATPTour', 'ATP Tour highlights', 'Free match highlights, best points and classic rallies from the official ATP Tour YouTube channel.'),
   wta: youtubeHighlight('WTA', 'WTA highlights', 'Free match highlights and best moments from the official WTA YouTube channel.'),
   pga: youtubeHighlight('PGATOUR', 'PGA Tour highlights', 'Free shot highlights, round recaps and features from the official PGA Tour YouTube channel.'),
   lpga: youtubeHighlight('LPGA', 'LPGA highlights', 'Free highlights and features from the official LPGA Tour YouTube channel.'),
+  eur: youtubeHighlight('DPWorldTour', 'DP World Tour highlights', 'Free highlights and features from the official DP World Tour YouTube channel.'),
+  ntw: youtubeHighlight('DPWorldTour', 'DP World Tour highlights', 'Free highlights and features from the official DP World Tour YouTube channel.'),
   ufc: youtubeHighlight('UFC', 'UFC highlights on YouTube', 'Free fight highlights, finishes and previews from the official UFC YouTube channel.'),
   f1: youtubeHighlight('Formula1', 'Formula 1 highlights', 'Free race highlights, qualifying recaps and features from the official Formula 1 YouTube channel.'),
   'nascar-premier': youtubeHighlight('NASCAR', 'NASCAR highlights', 'Free race highlights, recaps and features from the official NASCAR YouTube channel.'),
+  irl: youtubeHighlight('IndyCar', 'IndyCar highlights', 'Free race highlights and recaps from the official IndyCar YouTube channel.'),
+  nhra: youtubeHighlight('NHRADragRacing', 'NHRA highlights', 'Free highlights and recaps from the official NHRA YouTube channel.'),
 };
 
 const WATCH_PRIORITY = { free_match: 0, free_check: 1, free_explore: 2, highlights: 3, listen: 4, official: 5 };
@@ -305,22 +354,63 @@ async function rawFetch(url, timeoutMs) {
   });
 }
 
+// The web ESPN host does not take date ranges. When the main host is blocked,
+// fetch a range one day at a time from the web host and merge the events.
+async function fetchRangeFromFallback(url, timeoutMs) {
+  const match = url.match(/dates=(\d{8})-(\d{8})/);
+  if (!match) return null;
+  const toDate = (value) => new Date(`${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}T12:00:00Z`);
+  const cursor = toDate(match[1]);
+  const end = toDate(match[2]);
+  const days = [];
+  while (cursor <= end && days.length < 20) {
+    days.push(cursor.toISOString().slice(0, 10).replaceAll('-', ''));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  if (!days.length) return null;
+  const base = url.replace(ESPN, ESPN_FALLBACK);
+  const pages = await mapLimit(days, 6, async (day) => {
+    try {
+      const response = await rawFetch(base.replace(/dates=\d{8}-\d{8}/, `dates=${day}`), timeoutMs);
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  });
+  const usable = pages.filter(Boolean);
+  if (!usable.length) return null;
+  const merged = { ...usable[0], events: [] };
+  const seen = new Set();
+  for (const page of usable) {
+    for (const event of page.events || []) {
+      const key = event?.id ?? `${event?.date || ''}:${event?.name || ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.events.push(event);
+    }
+  }
+  return merged;
+}
+
 async function fetchJson(url, timeoutMs = 9_000) {
-  let response;
+  let response = null;
   try {
     response = await rawFetch(url, timeoutMs);
   } catch (error) {
     if (!url.startsWith(ESPN)) throw error;
-    response = await rawFetch(url.replace(ESPN, ESPN_FALLBACK), timeoutMs);
   }
+  if (response && response.ok) return response.json();
   // Some networks block the main ESPN API host. Try the web host before failing.
-  if (!response.ok && url.startsWith(ESPN)) {
-    response = await rawFetch(url.replace(ESPN, ESPN_FALLBACK), timeoutMs);
+  if (url.startsWith(ESPN)) {
+    if (/\/scoreboard\?dates=\d{8}-\d{8}/.test(url)) {
+      const merged = await fetchRangeFromFallback(url, timeoutMs);
+      if (merged) return merged;
+    } else {
+      const retry = await rawFetch(url.replace(ESPN, ESPN_FALLBACK), timeoutMs).catch(() => null);
+      if (retry && retry.ok) return retry.json();
+    }
   }
-  if (!response.ok) {
-    throw new Error(`Upstream responded ${response.status}`);
-  }
-  return response.json();
+  throw new Error(`Upstream responded ${response?.status || 'network error'}`);
 }
 
 async function fetchCached(url, ttlMs) {
@@ -488,6 +578,11 @@ function normalizeTeam(competitor) {
     .join('')
     .slice(0, 4)
     .toUpperCase();
+  // Scoreboard events send a score string. Team schedule events send an object
+  // with value and displayValue. Accept both.
+  const rawScore = competitor.score;
+  const scoreValue =
+    rawScore && typeof rawScore === 'object' ? rawScore.displayValue ?? rawScore.value ?? null : rawScore;
   return {
     name,
     shortName: team.shortName || team.name || name,
@@ -495,7 +590,7 @@ function normalizeTeam(competitor) {
     logo: team.logo || team.logos?.[0]?.href || null,
     color: team.color || null,
     record: competitor.records?.[0]?.summary || null,
-    score: competitor.score !== undefined && competitor.score !== null ? String(competitor.score) : null,
+    score: scoreValue !== undefined && scoreValue !== null && scoreValue !== '' ? String(scoreValue) : null,
     winner: Boolean(competitor.winner),
   };
 }
@@ -664,11 +759,14 @@ function buildWatch(league, broadcasts, matchLink, state) {
   };
 }
 
-function normalizeEvent(event, league, now, startMs, windowEndMs) {
-  const statusType = event.status?.type || {};
+function normalizeEvent(event, league, now, startMs, windowEndMs, options = {}) {
+  const comp = event.competitions?.[0];
+  // Scoreboard events carry event.status. Team schedule events carry status on
+  // the competition instead.
+  const statusBlock = event.status || comp?.status || {};
+  const statusType = statusBlock.type || {};
   const state = statusType.state || 'pre';
 
-  const comp = event.competitions?.[0];
   const startRaw = event.date || comp?.date;
   const start = startRaw ? new Date(startRaw) : null;
   if (!start || Number.isNaN(start.getTime())) return null;
@@ -678,12 +776,21 @@ function normalizeEvent(event, league, now, startMs, windowEndMs) {
   const eventEndMs = end && !Number.isNaN(end.getTime()) ? end.getTime() : null;
   const startTime = start.getTime();
   const isRangeSport = RANGE_SPORTS.has(league.sport);
+  const historyDays = options.historyDays || 0;
 
   // The user-facing window: live now, recent finals from the last 2 days,
-  // and games through the next 8 days.
-  if (startTime > windowEndMs) return null;
+  // and games through the next 8 days. History searches accept finished
+  // games from the last historyDays up to now.
+  if (historyDays > 0) {
+    if (state !== 'post') return null;
+    if (startTime < startMs - historyDays * DAY_MS || startTime > startMs + 60_000) return null;
+  } else {
+    if (startTime > windowEndMs) return null;
+  }
 
-  if (state === 'post') {
+  if (historyDays > 0) {
+    // Handled above. Skip the live window checks below.
+  } else if (state === 'post') {
     const recentCutoff = startMs - (RECENT_DAYS * DAY_MS + 12 * 60 * 60_000);
     if (startTime < recentCutoff) return null;
   } else if (state === 'pre') {
@@ -748,6 +855,7 @@ function normalizeEvent(event, league, now, startMs, windowEndMs) {
     away?.name,
     away?.abbr,
     venue,
+    location,
     broadcastLabel,
     ...participants,
   ]
@@ -771,8 +879,8 @@ function normalizeEvent(event, league, now, startMs, windowEndMs) {
       state,
       detail: statusType.detail || statusType.description || '',
       shortDetail: statusType.shortDetail || statusType.description || '',
-      clock: state === 'in' ? event.status?.displayClock || null : null,
-      period: state === 'in' && event.status?.period ? String(event.status.period) : null,
+      clock: state === 'in' ? statusBlock.displayClock || null : null,
+      period: state === 'in' && statusBlock.period ? String(statusBlock.period) : null,
     },
     venue,
     location,
@@ -805,7 +913,7 @@ function fphlTeam(entry, side, score, winner) {
   };
 }
 
-function normalizeFphlGame(entry, league, startMs, windowEndMs) {
+function normalizeFphlGame(entry, league, startMs, windowEndMs, options = {}) {
   const startRaw = entry.datetime_tz || (entry.date && entry.time ? `${entry.date}T${entry.time}` : null);
   const start = startRaw ? new Date(startRaw) : null;
   if (!start || Number.isNaN(start.getTime())) return null;
@@ -820,10 +928,16 @@ function normalizeFphlGame(entry, league, startMs, windowEndMs) {
   if (/final|forfeit/.test(statusKey)) state = 'post';
   else if (/in progress|live|intermission|overtime|shootout|halftime|warm/.test(statusKey)) state = 'in';
 
+  const historyDays = options.historyDays || 0;
   const recentCutoff = startMs - (RECENT_DAYS * DAY_MS + 12 * 60 * 60_000);
-  if (state === 'post' && startTime < recentCutoff) return null;
-  if (state === 'pre' && startTime < startMs - 3 * 60 * 60_000) return null;
-  if (state === 'in' && startTime < startMs - 10 * 60 * 60_000) return null;
+  if (historyDays > 0) {
+    if (state !== 'post') return null;
+    if (startTime < startMs - historyDays * DAY_MS || startTime > startMs + 60_000) return null;
+  } else {
+    if (state === 'post' && startTime < recentCutoff) return null;
+    if (state === 'pre' && startTime < startMs - 3 * 60 * 60_000) return null;
+    if (state === 'in' && startTime < startMs - 10 * 60 * 60_000) return null;
+  }
 
   const toScore = (value) => {
     if (value === null || value === undefined || value === '') return null;
@@ -864,6 +978,7 @@ function normalizeFphlGame(entry, league, startMs, windowEndMs) {
     away.name,
     away.abbr,
     venue,
+    location,
   ]
     .filter(Boolean)
     .join(' ')
@@ -895,6 +1010,272 @@ function normalizeFphlGame(entry, league, startMs, windowEndMs) {
 }
 
 // ---------------------------------------------------------------------------
+// Past games for search. One lookup by team, college or league, using ESPN's
+// public search and team schedule feeds. Results cover the last 3 weeks.
+// ---------------------------------------------------------------------------
+const HISTORY_DAYS = 21;
+const HISTORY_MAX_GAMES = 80;
+const HISTORY_QUERY_TTL_MS = 5 * 60_000;
+const HISTORY_TEAM_TTL_MS = 15 * 60_000;
+const HISTORY_DAY_TTL_MS = 30 * 60_000;
+const ESPN_SEARCH = 'https://site.web.api.espn.com/apis/common/v3/search';
+const FPHL_LEAGUE = LEAGUES.find((league) => league.key === 'fphl');
+
+const HISTORY_FILLER = new Set([
+  'a', 'an', 'and', 'any', 'are', 'at', 'available', 'couple', 'day', 'days', 'earlier', 'find', 'for',
+  'free', 'game', 'games', 'history', 'in', 'is', 'last', 'live', 'match', 'matches', 'me', 'now', 'of',
+  'on', 'past', 'play', 'played', 'playing', 'recent', 'result', 'results', 'schedule', 'score', 'scores',
+  'see', 'show', 'stream', 'streaming', 'streams', 'team', 'teams', 'the', 'to', 'today', 'tonight', 'tv',
+  'upcoming', 'v', 'versus', 'vs', 'watch', 'watching', 'what', 'whats',
+]);
+
+const HISTORY_SPORTS = {
+  baseball: 'baseball', basketball: 'basketball', football: 'football', golf: 'golf', hockey: 'hockey',
+  hoops: 'basketball', lacrosse: 'lacrosse', mma: 'mma', motorsport: 'racing', racing: 'racing',
+  soccer: 'soccer', tennis: 'tennis', volleyball: 'volleyball',
+};
+
+function parseHistoryQuery(raw) {
+  const base = String(raw || '')
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  const words = base ? base.split(/\s+/).filter(Boolean) : [];
+  let sport = null;
+  const tokens = [];
+  for (const word of words) {
+    if (HISTORY_SPORTS[word]) {
+      if (!sport) sport = HISTORY_SPORTS[word];
+      continue;
+    }
+    if (word === 'f1') {
+      tokens.push('formula', '1');
+      continue;
+    }
+    if (HISTORY_FILLER.has(word)) continue;
+    tokens.push(word);
+  }
+  return { tokens: [...new Set(tokens)], sport };
+}
+
+function leagueWords(league) {
+  return new Set(
+    `${league.league} ${league.leagueName}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .split(' ')
+      .filter(Boolean),
+  );
+}
+
+function localLeagueMatches(parsed) {
+  if (!parsed.tokens.length) return [];
+  return LEAGUES.filter((league) => {
+    if (league.mode === 'range') return false;
+    if (parsed.sport && league.sport !== parsed.sport) return false;
+    const words = leagueWords(league);
+    return parsed.tokens.every((token) => words.has(token));
+  });
+}
+
+function matchesFphl(parsed) {
+  if (!parsed.tokens.length) return false;
+  const words = leagueWords(FPHL_LEAGUE);
+  return parsed.tokens.every((token) => words.has(token));
+}
+
+async function teamHistoryGames(team, now, startMs) {
+  const url = `${ESPN}/${team.league.sport}/${team.league.slug}/teams/${encodeURIComponent(team.id)}/schedule`;
+  const data = await fetchCached(url, HISTORY_TEAM_TTL_MS).catch(() => null);
+  const events = Array.isArray(data?.events) ? data.events : [];
+  const games = [];
+  for (const event of events) {
+    const game = normalizeEvent(event, team.league, now, startMs, startMs, { historyDays: HISTORY_DAYS });
+    if (game) games.push(game);
+  }
+  return games;
+}
+
+async function leagueHistoryGames(league, now, startMs) {
+  const todayET = etDateString(now);
+  const days = [];
+  for (let offset = 2; offset < HISTORY_DAYS; offset += 1) days.push(addDays(todayET, -offset));
+  const pages = await mapLimit(days, 6, async (day) => {
+    try {
+      return await fetchCached(
+        `${ESPN}/${league.sport}/${league.slug}/scoreboard?dates=${compactDate(day)}`,
+        HISTORY_DAY_TTL_MS,
+      );
+    } catch {
+      return null;
+    }
+  });
+  const games = [];
+  for (const page of pages) {
+    const events = page?.events;
+    if (!Array.isArray(events)) continue;
+    for (const event of events) {
+      const game = normalizeEvent(event, league, now, startMs, startMs, { historyDays: HISTORY_DAYS });
+      if (game) games.push(game);
+    }
+  }
+  return games;
+}
+
+async function fphlHistoryRows() {
+  const key = 'fphl:history-feed-v1';
+  const cached = responseCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+  const first = await fphlGet(`/partials/stats/scores/table?season_id=${FPHL_SEASON_ID}`);
+  const rows = parseNgInitRows(String(first?.content || ''), 'scores').filter((row) => row?.type === 'game' && row.id);
+  const known = new Set(rows.map((row) => row.id));
+  let last = rows.at(-1);
+  for (let page = 0; page < 3 && last?.id; page += 1) {
+    const next = await fphlGet(
+      `/partials/stats/scores/table?season_id=${FPHL_SEASON_ID}&start_id=${encodeURIComponent(last.id)}&offset=1&limit=20&order=-datetime`,
+    );
+    const nextRows = Array.isArray(next?.scores)
+      ? next.scores
+      : parseNgInitRows(String(next?.content || ''), 'scores');
+    const fresh = nextRows.filter((row) => row?.type === 'game' && row.id && !known.has(row.id));
+    if (!fresh.length) break;
+    for (const row of fresh) known.add(row.id);
+    rows.push(...fresh);
+    last = fresh.at(-1);
+  }
+  responseCache.set(key, { data: rows, expiresAt: Date.now() + 10 * 60_000 });
+  return rows;
+}
+
+async function fphlHistoryGames(parsed, now, startMs) {
+  const feed = await fetchFphlFeed(addDays(etDateString(now), WINDOW_DAYS)).catch(() => null);
+  const feedRows = Array.isArray(feed?.entries) ? feed.entries : [];
+  const teamMatch = feedRows.some((row) => {
+    const text = `${row.home_team || ''} ${row.away_team || ''} ${row.home_team_short || ''} ${row.away_team_short || ''}`.toLowerCase();
+    return parsed.tokens.length > 0 && parsed.tokens.every((token) => text.includes(token));
+  });
+  if (!matchesFphl(parsed) && !teamMatch) return [];
+  let rows;
+  try {
+    rows = await fphlHistoryRows();
+  } catch {
+    rows = feedRows;
+  }
+  const merged = new Map();
+  for (const row of rows) if (row?.id) merged.set(row.id, row);
+  for (const row of feedRows) if (row?.id) merged.set(row.id, row);
+  const games = [];
+  for (const row of merged.values()) {
+    const game = normalizeFphlGame(row, FPHL_LEAGUE, startMs, startMs, { historyDays: HISTORY_DAYS });
+    if (game) games.push(game);
+  }
+  return games;
+}
+
+async function buildHistory(parsed) {
+  const now = new Date();
+  const startMs = now.getTime();
+  const collected = [];
+  const seen = new Set();
+  const add = (list) => {
+    for (const game of list) {
+      if (!game || seen.has(game.id)) continue;
+      if (parsed.sport && game.sport !== parsed.sport) continue;
+      if (!parsed.tokens.every((token) => game.search.includes(token))) continue;
+      seen.add(game.id);
+      collected.push(game);
+    }
+  };
+  const labels = [];
+  let leagues = localLeagueMatches(parsed);
+
+  if (!leagues.length) {
+    // Team names, cities and schools resolve through ESPN search.
+    const url = `${ESPN_SEARCH}?query=${encodeURIComponent(parsed.tokens.join(' '))}&limit=10`;
+    const data = await fetchCached(url, 10 * 60_000).catch(() => null);
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const byKey = new Map(LEAGUES.map((league) => [league.key, league]));
+    const strict = [];
+    const loose = [];
+    for (const item of items) {
+      if (item?.type !== 'team' || !item.id || !item.league || !item.sport) continue;
+      const league = byKey.get(item.league);
+      if (!league || league.key === 'fphl' || league.mode === 'range' || league.sport !== item.sport) continue;
+      if (parsed.sport && league.sport !== parsed.sport) continue;
+      const name = item.displayName || league.league;
+      const words = name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+      const team = { id: String(item.id), name, league, nickname: words.at(-1) || '' };
+      if (parsed.tokens.every((token) => words.includes(token))) strict.push(team);
+      else if (parsed.tokens.every((token) => words.some((word) => word.includes(token)))) loose.push(team);
+    }
+    // Prefer whole-word team matches. Drop a lower-ranked team that only shares
+    // a nickname with an earlier team from another school (for example
+    // "Lakers" finds Los Angeles first and should not mix in Mercyhurst).
+    const teams = [];
+    for (const team of strict.length ? strict : loose) {
+      if (teams.some((picked) => picked.nickname && picked.nickname === team.nickname && picked.id !== team.id)) continue;
+      if (teams.some((picked) => picked.id === team.id && picked.league.key === team.league.key)) continue;
+      teams.push(team);
+      if (teams.length >= 3) break;
+    }
+    if (teams.length) {
+      const lists = await mapLimit(teams, 3, (team) => teamHistoryGames(team, now, startMs).catch(() => []));
+      for (let index = 0; index < teams.length; index += 1) {
+        const before = collected.length;
+        add(lists[index]);
+        // Name only the teams that really have games in the last 3 weeks.
+        if (collected.length > before) labels.push(teams[index].name);
+      }
+    } else {
+      for (const item of items) {
+        if (item?.type !== 'league' || item.sport === 'gaming') continue;
+        const league = byKey.get(item.league);
+        if (!league || league.mode === 'range') continue;
+        if (parsed.sport && league.sport !== parsed.sport) continue;
+        if (!leagues.some((itemLeague) => itemLeague.key === league.key)) leagues.push(league);
+      }
+      leagues = leagues.slice(0, 2);
+    }
+  }
+
+  if (!labels.length && leagues.length) {
+    const chosen = leagues.slice(0, 2);
+    const normal = chosen.filter((league) => league.key !== 'fphl');
+    const lists = await mapLimit(normal, 2, (league) => leagueHistoryGames(league, now, startMs).catch(() => []));
+    for (const list of lists) add(list);
+    for (const league of chosen) labels.push(league.league);
+  }
+
+  const beforeFphl = collected.length;
+  const fphlGames = await fphlHistoryGames(parsed, now, startMs).catch(() => []);
+  add(fphlGames);
+  if (collected.length > beforeFphl && !labels.includes('FPHL')) labels.push('FPHL');
+
+  collected.sort((a, b) => new Date(b.start).getTime() - new Date(a.start).getTime());
+  return {
+    games: collected.slice(0, HISTORY_MAX_GAMES),
+    teams: [...new Set(labels)].slice(0, 3),
+    historyDays: HISTORY_DAYS,
+  };
+}
+
+const historyCache = new Map();
+
+async function historyReply(rawQuery) {
+  const parsed = parseHistoryQuery(rawQuery);
+  if (!parsed.tokens.length) return { games: [], teams: [], historyDays: HISTORY_DAYS };
+  const key = `${parsed.tokens.join(' ')}|${parsed.sport || ''}`;
+  const cached = historyCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+  const data = await buildHistory(parsed);
+  if (historyCache.size > 150) historyCache.clear();
+  historyCache.set(key, { data, expiresAt: Date.now() + HISTORY_QUERY_TTL_MS });
+  return data;
+}
+
+// ---------------------------------------------------------------------------
 // Full scan
 // ---------------------------------------------------------------------------
 async function buildSnapshot() {
@@ -909,6 +1290,7 @@ async function buildSnapshot() {
   const rangeStart = compactDate(addDays(todayET, -RECENT_DAYS));
   const rangeEnd = compactDate(addDays(todayET, WINDOW_DAYS + 1));
   const nearDate = addDays(todayET, 1);
+  const yesterday = addDays(todayET, -1);
 
   /** @type {{ league: League, url: string, ttl: number }[]} */
   const tasks = [];
@@ -924,11 +1306,21 @@ async function buildSnapshot() {
       });
     } else {
       for (const day of days) {
-        const isPast = day < todayET;
+        // Today and tomorrow refresh every scan for live scores. Yesterday is
+        // nearly final. Older finals and far future days change rarely, so
+        // they stay cached longer and the scan does not repeat that work.
+        const ttl =
+          day === yesterday
+            ? 5 * 60_000
+            : day === todayET || day === nearDate
+              ? 25_000
+              : day > nearDate
+                ? 15 * 60_000
+                : 30 * 60_000;
         tasks.push({
           league,
           url: `${ESPN}/${league.sport}/${league.slug}/scoreboard?dates=${compactDate(day)}`,
-          ttl: isPast ? 5 * 60_000 : day <= nearDate ? 25_000 : 5 * 60_000,
+          ttl,
         });
       }
     }
@@ -1172,6 +1564,21 @@ app.get('/api/games', async (req, res) => {
   } catch (error) {
     console.error('[api/games]', error?.message || error);
     res.status(503).json({ error: 'Could not load the sports feed. Please try again in a moment.' });
+  }
+});
+
+// Past games for a search query. The full schedule reply stays small, so this
+// runs only when someone searches, and the reply is cached for a few minutes.
+app.get('/api/history', async (req, res) => {
+  const rawQuery = String(req.query.q || '').slice(0, 80);
+  try {
+    const reply = await historyReply(rawQuery);
+    res.set('Cache-Control', 'no-store');
+    res.json(reply);
+  } catch (error) {
+    console.error('[api/history]', error?.message || error);
+    res.set('Cache-Control', 'no-store');
+    res.json({ games: [], teams: [], historyDays: HISTORY_DAYS });
   }
 });
 

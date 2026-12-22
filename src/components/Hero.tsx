@@ -25,6 +25,7 @@ interface HeroProps {
   onOpenGame: (game: Game) => void;
   resultCount: number | null;
   suggestions: Game[];
+  checkingPast: boolean;
 }
 
 export function Hero({
@@ -37,6 +38,7 @@ export function Hero({
   onOpenGame,
   resultCount,
   suggestions,
+  checkingPast,
 }: HeroProps) {
   const trimmedQuery = query.trim();
   const [panelOpen, setPanelOpen] = useState(false);
@@ -117,8 +119,8 @@ export function Hero({
                 onFocus={() => {
                   if (query.trim()) setPanelOpen(true);
                 }}
-                placeholder="Search “hockey games”, teams or leagues…"
-                aria-label="Search teams, leagues or sports"
+                placeholder="Search a team, game, city or league…"
+                aria-label="Search teams, games, cities, leagues or sports"
                 autoComplete="off"
                 spellCheck={false}
                 enterKeyHint="search"
@@ -149,7 +151,7 @@ export function Hero({
 
             {showPanel && (
               <div className="search-panel" id="search-suggestions" aria-label="Search results">
-                {suggestions.length > 0 ? (
+                {total > 0 ? (
                   <>
                     <div className="search-panel-head">
                       <span>
@@ -199,10 +201,27 @@ export function Hero({
                     </button>
                   </>
                 ) : (
-                  <div className="search-panel-empty">
-                    <b>No games found for “{trimmedQuery}”</b>
-                    <span>Try a team, league or sport. Examples: Hockey games, Arsenal, Lakers, Maple Leafs.</span>
-                  </div>
+                  <>
+                    <div className="search-panel-empty">
+                      {checkingPast ? (
+                        <>
+                          <b>Checking past games for “{trimmedQuery}”…</b>
+                          <span>Looking back over the last 3 weeks.</span>
+                        </>
+                      ) : (
+                        <>
+                          <b>No games found for “{trimmedQuery}”</b>
+                          <span>
+                            Try a team, city, league or sport. Examples: Lakers, Boston, NCAA hockey,
+                            Premier League.
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <button type="button" className="search-panel-all" onClick={submitSearch}>
+                      Open full results <ArrowDown size={14} aria-hidden="true" />
+                    </button>
+                  </>
                 )}
               </div>
             )}
@@ -215,6 +234,8 @@ export function Hero({
                   <>
                     <b>{resultCount}</b> {resultCount === 1 ? 'game matches' : 'games match'} “{trimmedQuery}”
                   </>
+                ) : checkingPast ? (
+                  <>Checking past games for “{trimmedQuery}”…</>
                 ) : (
                   <>No games match “{trimmedQuery}” right now</>
                 )}
