@@ -6,7 +6,7 @@ const STEPS = [
   {
     number: '01',
     title: 'Scans the whole week',
-    body: 'FreeFinder checks 37 leagues and tours for live and upcoming games, then refreshes scores and start times about every 30 seconds.',
+    body: 'FreeFinder checks 38 leagues and tours for live and upcoming games, then refreshes scores and start times about every 30 seconds.',
     icon: <Radar size={20} aria-hidden="true" />,
   },
   {

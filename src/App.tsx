@@ -796,7 +796,7 @@ export default function App() {
                 ? error
                 : slowStart
                   ? 'OpenPlay can take about a minute to start and update scores after a quiet spell. Please keep this page open. Live and upcoming games will show here by themselves.'
-                  : 'Checking 37 leagues and tours for live and upcoming games. If the site was asleep, this can take about a minute.'}
+                  : 'Checking 38 leagues and tours for live and upcoming games. If the site was asleep, this can take about a minute.'}
             </p>
             {error ? (
               <button type="button" className="btn btn-lime btn-lg" onClick={() => void loadData(false)}>

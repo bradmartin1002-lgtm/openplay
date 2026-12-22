@@ -68,6 +68,7 @@ const LEAGUES = [
   { key: 'nhl', sport: 'hockey', slug: 'nhl', league: 'NHL', leagueName: 'National Hockey League', mode: 'day' },
   { key: 'pwhl', sport: 'hockey', slug: 'pwhl', league: 'PWHL', leagueName: 'Professional Women’s Hockey League', mode: 'day' },
   { key: 'mens-college-hockey', sport: 'hockey', slug: 'mens-college-hockey', league: 'NCAA Hockey', leagueName: 'NCAA Men’s Ice Hockey', mode: 'day' },
+  { key: 'fphl', sport: 'hockey', slug: 'fphl', league: 'FPHL', leagueName: 'Federal Prospects Hockey League', mode: 'day' },
 
   { key: 'mlb', sport: 'baseball', slug: 'mlb', league: 'MLB', leagueName: 'Major League Baseball', mode: 'day' },
 
@@ -350,6 +351,131 @@ async function mapLimit(items, limit, worker) {
 }
 
 // ---------------------------------------------------------------------------
+// FPHL (Federal Prospects Hockey League) official stats feed.
+// The league's stats site (federalhockey.com/stats) is powered by
+// Digitallyshift. A free public login ticket opens the same score and schedule
+// tables that the official site shows.
+// ---------------------------------------------------------------------------
+const FPHL_API = 'https://web.api.digitalshift.ca';
+const FPHL_CLIENT_SERVICE_ID = '603c74d0-0ed2-4d3f-8171-b447f9398da4';
+const FPHL_LEAGUE_ID = 182;
+const FPHL_SEASON_ID = 10958;
+const FPHL_LIVE_URL = 'https://www.federalhockey.com/fphl-live';
+const FPHL_TTL_MS = 25_000;
+const FPHL_CACHE_KEY = 'fphl:official-feed';
+
+let fphlTicket = null;
+let fphlTicketPromise = null;
+
+async function fphlLogin() {
+  if (fphlTicket) return fphlTicket;
+  if (!fphlTicketPromise) {
+    fphlTicketPromise = (async () => {
+      const response = await fetch(`${FPHL_API}/login`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json;charset=UTF-8',
+          'User-Agent': USER_AGENT,
+        },
+        body: JSON.stringify({ client_service_id: FPHL_CLIENT_SERVICE_ID }),
+        signal: AbortSignal.timeout(9_000),
+      });
+      if (!response.ok) throw new Error(`FPHL login responded ${response.status}`);
+      const data = await response.json();
+      const hash = data?.ticket?.hash;
+      if (!hash) throw new Error('FPHL login returned no ticket');
+      fphlTicket = hash;
+      return hash;
+    })().finally(() => {
+      fphlTicketPromise = null;
+    });
+  }
+  return fphlTicketPromise;
+}
+
+async function fphlGet(path, retry = true) {
+  const ticket = await fphlLogin();
+  const response = await fetch(`${FPHL_API}${path}`, {
+    headers: {
+      Accept: 'application/json',
+      Authorization: `ticket="${ticket}"`,
+      'User-Agent': USER_AGENT,
+    },
+    signal: AbortSignal.timeout(9_000),
+  });
+  if (response.status === 401 && retry) {
+    fphlTicket = null;
+    return fphlGet(path, false);
+  }
+  if (!response.ok) throw new Error(`FPHL feed responded ${response.status}`);
+  return response.json();
+}
+
+// The first page of each table embeds its rows as an Angular ng-init value.
+function parseNgInitRows(html, name) {
+  const marker = `ctrl.${name}=`;
+  const start = html.indexOf(marker);
+  if (start < 0) return [];
+  const from = start + marker.length;
+  const close = html.indexOf(']"', from);
+  if (close < 0) return [];
+  const raw = html
+    .slice(from, close + 1)
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#039;', "'")
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&');
+  try {
+    const rows = JSON.parse(raw);
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+async function fetchFphlFeed(windowEndDate) {
+  const cached = responseCache.get(FPHL_CACHE_KEY);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+  try {
+    const [scoresPage, schedulePage] = await Promise.all([
+      fphlGet(`/partials/stats/scores/table?season_id=${FPHL_SEASON_ID}`),
+      fphlGet(`/partials/stats/schedule/table?season_id=${FPHL_SEASON_ID}`),
+    ]);
+    const scores = parseNgInitRows(String(scoresPage?.content || ''), 'scores');
+    const schedule = parseNgInitRows(String(schedulePage?.content || ''), 'schedule');
+
+    // The first schedule page holds the next 40 games. Load more when the
+    // eight-day window reaches past the end of that page.
+    for (let page = 0; page < 3; page++) {
+      const last = schedule.at(-1);
+      if (!last?.id || !last.date || last.date >= windowEndDate) break;
+      const next = await fphlGet(
+        `/partials/stats/schedule/table?season_id=${FPHL_SEASON_ID}&start_id=${encodeURIComponent(last.id)}&offset=1&limit=20`,
+      );
+      const rows = Array.isArray(next?.schedule) ? next.schedule : [];
+      if (!rows.length) break;
+      schedule.push(...rows);
+    }
+
+    const merged = new Map();
+    for (const entry of scores) {
+      if (entry?.type === 'game' && entry.id) merged.set(entry.id, entry);
+    }
+    for (const entry of schedule) {
+      if (entry?.type === 'game' && entry.id && !merged.has(entry.id)) merged.set(entry.id, entry);
+    }
+    const data = { entries: [...merged.values()] };
+    responseCache.set(FPHL_CACHE_KEY, { data, expiresAt: Date.now() + FPHL_TTL_MS });
+    return data;
+  } catch (error) {
+    if (cached) return cached.data;
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Normalisation
 // ---------------------------------------------------------------------------
 function normalizeTeam(competitor) {
@@ -406,7 +532,10 @@ function buildWatch(league, broadcasts, matchLink, state) {
     url: matchLink,
     kind: 'official',
     region: 'Worldwide',
-    note: 'Open the official ESPN match page for TV listings, live scores and match details.',
+    note:
+      league.key === 'fphl'
+        ? 'Open the official FPHL game page for scores, stats and team broadcast links.'
+        : 'Open the official ESPN match page for TV listings, live scores and match details.',
   };
 
   if (state === 'post') {
@@ -449,6 +578,16 @@ function buildWatch(league, broadcasts, matchLink, state) {
   if (league.key === 'pwhl') {
     options.push({ ...FREE_TV.pwhlCom });
     options.push({ ...FREE_TV.pwhlYouTube });
+  }
+
+  if (league.key === 'fphl') {
+    options.push({
+      label: 'FPHL LIVE team broadcasts',
+      url: FPHL_LIVE_URL,
+      kind: 'official',
+      region: 'Selected regions',
+      note: 'The official FPHL LIVE page links each team’s broadcast network schedule. Availability and cost depend on the team.',
+    });
   }
 
   if (league.key === 'usa.nwsl') {
@@ -648,6 +787,114 @@ function normalizeEvent(event, league, now, startMs, windowEndMs) {
 }
 
 // ---------------------------------------------------------------------------
+// FPHL normalisation
+// ---------------------------------------------------------------------------
+function fphlTeam(entry, side, score, winner) {
+  const logo = entry[`${side}_team_logo_url`];
+  const name = entry[`${side}_team`] || 'TBD';
+  const short = entry[`${side}_team_short`] || '';
+  return {
+    name,
+    shortName: short || name,
+    abbr: short ? short.toUpperCase().slice(0, 4) : name.slice(0, 3).toUpperCase(),
+    logo: logo?.medium || logo?.full || logo?.small || null,
+    color: null,
+    record: null,
+    score: score !== null ? String(score) : null,
+    winner,
+  };
+}
+
+function normalizeFphlGame(entry, league, startMs, windowEndMs) {
+  const startRaw = entry.datetime_tz || (entry.date && entry.time ? `${entry.date}T${entry.time}` : null);
+  const start = startRaw ? new Date(startRaw) : null;
+  if (!start || Number.isNaN(start.getTime())) return null;
+  const startTime = start.getTime();
+  if (startTime > windowEndMs) return null;
+
+  const rawStatus = String(entry.status || '').trim();
+  const statusKey = rawStatus.toLowerCase();
+  if (/cancel|postpon|delay|suspend/.test(statusKey)) return null;
+
+  let state = 'pre';
+  if (/final|forfeit/.test(statusKey)) state = 'post';
+  else if (/in progress|live|intermission|overtime|shootout|halftime|warm/.test(statusKey)) state = 'in';
+
+  const recentCutoff = startMs - (RECENT_DAYS * DAY_MS + 12 * 60 * 60_000);
+  if (state === 'post' && startTime < recentCutoff) return null;
+  if (state === 'pre' && startTime < startMs - 3 * 60 * 60_000) return null;
+  if (state === 'in' && startTime < startMs - 10 * 60 * 60_000) return null;
+
+  const toScore = (value) => {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  };
+  const homeScore = state === 'pre' ? null : toScore(entry.home_score);
+  const awayScore = state === 'pre' ? null : toScore(entry.away_score);
+  const homeWon = state === 'post' && homeScore !== null && awayScore !== null && homeScore > awayScore;
+  const awayWon = state === 'post' && homeScore !== null && awayScore !== null && awayScore > homeScore;
+
+  const home = fphlTeam(entry, 'home', homeScore, homeWon);
+  const away = fphlTeam(entry, 'away', awayScore, awayWon);
+  const title = `${home.name} vs ${away.name}`;
+
+  let detail = 'Scheduled';
+  if (state === 'post') {
+    if (/final/.test(statusKey)) {
+      detail = entry.shootout ? 'Final/SO' : entry.overtime ? 'Final/OT' : 'Final';
+    } else {
+      detail = rawStatus;
+    }
+  } else if (state === 'in') {
+    detail = rawStatus || 'In Progress';
+  }
+
+  const matchLink = entry.external_url || `https://www.federalhockey.com/stats#/${FPHL_LEAGUE_ID}/game/${entry.game_id}`;
+  const watch = buildWatch(league, [], matchLink, state);
+  const venue = entry.facility || null;
+  const location = entry.facility_address || null;
+  const search = [
+    title,
+    league.league,
+    league.leagueName,
+    SPORTS[league.sport],
+    home.name,
+    home.abbr,
+    away.name,
+    away.abbr,
+    venue,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  return {
+    id: `${league.key}:${entry.game_id}`,
+    eventId: String(entry.game_id),
+    sport: league.sport,
+    sportLabel: SPORTS[league.sport],
+    league: league.league,
+    leagueName: league.leagueName,
+    leagueSlug: league.key,
+    kind: 'match',
+    title,
+    start: start.toISOString(),
+    end: null,
+    status: { state, detail, shortDetail: detail, clock: null, period: null },
+    venue,
+    location,
+    home,
+    away,
+    participants: [],
+    broadcasts: [],
+    link: matchLink,
+    watch,
+    search,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Full scan
 // ---------------------------------------------------------------------------
 async function buildSnapshot() {
@@ -666,7 +913,10 @@ async function buildSnapshot() {
   /** @type {{ league: League, url: string, ttl: number }[]} */
   const tasks = [];
   for (const league of LEAGUES) {
-    if (league.mode === 'range') {
+    if (league.key === 'fphl') {
+      // FPHL is not on ESPN. Its official stats site runs on Digitallyshift.
+      tasks.push({ league, url: 'fphl:official-feed', ttl: FPHL_TTL_MS, source: 'fphl' });
+    } else if (league.mode === 'range') {
       tasks.push({
         league,
         url: `${ESPN}/${league.sport}/${league.slug}/scoreboard?dates=${rangeStart}-${rangeEnd}`,
@@ -689,7 +939,10 @@ async function buildSnapshot() {
 
   const results = await mapLimit(tasks, 14, async (task) => {
     try {
-      const data = await fetchCached(task.url, task.ttl);
+      const data =
+        task.source === 'fphl'
+          ? await fetchFphlFeed(addDays(todayET, WINDOW_DAYS))
+          : await fetchCached(task.url, task.ttl);
       requestsOk += 1;
       return { task, data };
     } catch {
@@ -702,6 +955,15 @@ async function buildSnapshot() {
   const seen = new Set();
 
   for (const result of results) {
+    if (result.task.source === 'fphl') {
+      for (const entry of result.data?.entries || []) {
+        const game = normalizeFphlGame(entry, result.task.league, startMs, endMs);
+        if (!game || seen.has(game.id)) continue;
+        seen.add(game.id);
+        games.push(game);
+      }
+      continue;
+    }
     const events = result.data?.events;
     if (!Array.isArray(events)) continue;
     for (const event of events) {
